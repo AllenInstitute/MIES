@@ -88,6 +88,17 @@ End
   at the call site
 - Use `DEBUGPRINT()` for debug output (only active when `DEBUGGING_ENABLED` is defined)
 
+### Return Values
+
+- Functions returning a variable return `NaN` by default when no `return` statement is reached
+- If a function has no defined return values and no caller evaluates its result, early returns use
+  `return NaN` (the same as the default) and the regular path needs no `return` statement. Do not
+  invent return values like `return 0` or `return 1` for such functions, and do not check them in tests;
+  test the effect of the function instead
+- If a function defines specific return values which callers evaluate, e.g. `0`/`1` for false/true or
+  `0`/`NaN` for success/error, all return paths must return one of the defined values and the values
+  are documented with `@returns`
+
 ### Constants
 
 - Constants must be `static` whenever not needed cross-file, and declared at the top of the
