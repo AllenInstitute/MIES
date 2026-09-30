@@ -76,6 +76,9 @@ End
 - Use `WAVE/Z` for optional waves that may not exist
 - Use `MakeWaveFree()` to convert persistent waves to free waves
 - Always validate wave references before use
+- Create numeric waves in double precision, e.g. `Make/FREE/D wv = {1, 2}` or `Make/D/N=(5) wv`. Without
+  `/D` (or another type flag) `Make` creates single precision waves, which silently lose precision for
+  values like timestamps, amplifier gains or large integers
 
 ### Error Handling
 
