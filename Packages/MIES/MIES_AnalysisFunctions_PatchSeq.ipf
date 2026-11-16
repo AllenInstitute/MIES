@@ -1720,6 +1720,15 @@ static Function [WAVE spikeDetection, WAVE/Z/D spikePositions, variable numberOf
 	return [spikeDetection, spikePositions, numberOfSpikesFound]
 End
 
+/// @brief Return the end in ms of the spike search during the sweep
+///
+/// The search ends one point before the last acquired point, as the box smoothing of the last acquired point needs
+/// the next point.
+static Function PSQ_GetSpikeSearchEndDuringSweep(STRUCT AnalysisFunction_V3 &s)
+
+	return (s.lastKnownRowIndexAD - 1) * s.sampleIntervalAD
+End
+
 /// @brief Return a sweep number of an existing sweep matching the following conditions
 ///
 /// - Acquired with Rheobase analysis function
@@ -6294,7 +6303,7 @@ Function PSQ_Ramp(string device, STRUCT AnalysisFunction_V3 &s)
 	if(IsNaN(enoughSpikesFound) && fifoInStimsetTime >= pulseStart) // spike search was inconclusive up to now
 		// and we are after the pulse onset
 
-		[WAVE spikeDetection, WAVE spikePos, numberOfSpikesFound] = PSQ_SearchForSpikes(device, PSQ_RAMP, s.scaledDACWave, s.headstage, totalOnsetDelay, PSQ_SPIKE_LEVEL, numberOfSpikesReq = numberOfSpikes)
+		[WAVE spikeDetection, WAVE spikePos, numberOfSpikesFound] = PSQ_SearchForSpikes(device, PSQ_RAMP, s.scaledDACWave, s.headstage, totalOnsetDelay, PSQ_SPIKE_LEVEL, searchEnd = PSQ_GetSpikeSearchEndDuringSweep(s), numberOfSpikesReq = numberOfSpikes, midSweep = 1)
 
 		if(spikeDetection[s.headstage]                                                                    \
 		   && ((TestOverrideActive() && (fifoInStimsetTime > WaveMax(spikePos))) || !TestOverrideActive()))
