@@ -6245,7 +6245,7 @@ Function PSQ_Ramp(string device, STRUCT AnalysisFunction_V3 &s)
 	if(IsNaN(enoughSpikesFound) && fifoInStimsetTime >= pulseStart) // spike search was inconclusive up to now
 		// and we are after the pulse onset
 
-		[WAVE spikeDetection, WAVE spikePos, numberOfSpikesFound] = PSQ_SearchForSpikes(device, PSQ_RAMP, s.scaledDACWave, s.headstage, totalOnsetDelay, PSQ_SPIKE_LEVEL, numberOfSpikesReq = numberOfSpikes)
+		[WAVE spikeDetection, WAVE spikePos, numberOfSpikesFound] = PSQ_SearchForSpikes(device, PSQ_RAMP, s.scaledDACWave, s.headstage, totalOnsetDelay, PSQ_SPIKE_LEVEL, numberOfSpikesReq = numberOfSpikes, acquiredEnd = s.lastKnownRowIndexAD * s.sampleIntervalAD)
 
 		if(spikeDetection[s.headstage]                                                                    \
 		   && ((TestOverrideActive() && (fifoInStimsetTime > WaveMax(spikePos))) || !TestOverrideActive()))
