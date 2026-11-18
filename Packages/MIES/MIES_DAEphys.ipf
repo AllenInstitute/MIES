@@ -1258,6 +1258,9 @@ Function DAP_OneTimeCallBeforeDAQ(string device, variable runMode)
 	NVAR repurposeTime = $GetRepurposedSweepTime(device)
 	repurposeTime = 0
 
+	NVAR midSweepResult = $GetMidSweepAnalysisFunctionResult(device)
+	midSweepResult = NaN
+
 	NVAR raCycleID = $GetRepeatedAcquisitionCycleID(device)
 	raCycleID = DAP_GetRAAcquisitionCycleID(device)
 
