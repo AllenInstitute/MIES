@@ -236,11 +236,10 @@ static Function PS_RA1([STRUCT IUTF_mData &m])
 	wv[][][2] = 0
 End
 
-// IUTF_TD_GENERATOR s0:DataGenerators#DeviceNameGeneratorMD1
-// IUTF_TD_GENERATOR s1:PatchSeqTestRamp#PossibleRampStimsets
-static Function PS_RA1_REENTRY([STRUCT IUTF_mData &m])
+/// @param onlyTargetVFails 1 if only the target voltage test of the pre pulse baseline fails (PS_RA1a),
+///                         0 if all its tests fail (PS_RA1)
+static Function PS_RA1_Checks(string device, variable onlyTargetVFails)
 
-	string device = m.s0
 	variable sweepNo, i, numEntries, DAScale, onsetDelay
 
 	sweepNo    = 1
@@ -295,8 +294,53 @@ static Function PS_RA1_REENTRY([STRUCT IUTF_mData &m])
 	WAVE/Z durations = GetPulseDurations_IGNORE(sweepNo, device)
 	CHECK_EQUAL_WAVES(durations, {15000, 15000}, mode = WAVE_DATA, tol = 1)
 
+	if(onlyTargetVFails)
+		CheckAutobiasEarlyITIEntries(device, {1, 1})
+	else
+		CheckAutobiasEarlyITIEntries(device, {0, 0})
+	endif
+
 	CommonAnalysisFunctionChecks(device, sweepNo, setPassed)
 	CheckPSQChunkTimes(device, {20, 520})
+End
+
+// IUTF_TD_GENERATOR s0:DataGenerators#DeviceNameGeneratorMD1
+// IUTF_TD_GENERATOR s1:PatchSeqTestRamp#PossibleRampStimsets
+static Function PS_RA1_REENTRY([STRUCT IUTF_mData &m])
+
+	PS_RA1_Checks(m.s0, 0)
+End
+
+static Function PS_RA1a_preAcq(string device)
+
+	PS_RA1_preAcq(device)
+End
+
+// IUTF_TD_GENERATOR s0:DataGenerators#DeviceNameGeneratorMD1
+// IUTF_TD_GENERATOR s1:PatchSeqTestRamp#PossibleRampStimsets
+static Function PS_RA1a([STRUCT IUTF_mData &m])
+
+	string device, setname
+	device  = m.s0
+	setname = m.s1
+
+	[STRUCT ACD_DAQSettings s] = PS_GetDAQSettings(device, setname)
+	ACD_AcquireData(s, device)
+
+	WAVE wv = PSQ_CreateOverrideResults(device, PSQ_TEST_HEADSTAGE, PSQ_RAMP)
+	// baseline QC fails due to the target voltage of the pre pulse baseline,
+	// spike search inconclusive, async QC fails
+	wv[][][0]     = 1
+	wv[0][][0][2] = 0
+	wv[][][1]     = NaN
+	wv[][][2]     = 0
+End
+
+// IUTF_TD_GENERATOR s0:DataGenerators#DeviceNameGeneratorMD1
+// IUTF_TD_GENERATOR s1:PatchSeqTestRamp#PossibleRampStimsets
+static Function PS_RA1a_REENTRY([STRUCT IUTF_mData &m])
+
+	PS_RA1_Checks(m.s0, 1)
 End
 
 static Function PS_RA2_preAcq(string device)

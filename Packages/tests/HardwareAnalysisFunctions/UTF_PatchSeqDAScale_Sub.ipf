@@ -1089,6 +1089,12 @@ static Function PS_DS_Sub5_Checks(string str, variable onlyTargetVFails)
 	WAVE/Z oorDAScale = GetLBNEntries_IGNORE(str, sweepNo, PSQ_FMT_LBN_DASCALE_OOR)
 	CHECK_EQUAL_WAVES(oorDAScale, {0, 0, 0, 0, NaN}, mode = WAVE_DATA)
 
+	if(onlyTargetVFails)
+		CheckAutobiasEarlyITIEntries(str, {1, 1, 1, 1, 1})
+	else
+		CheckAutobiasEarlyITIEntries(str, {0, 0, 0, 0, 0})
+	endif
+
 	CommonAnalysisFunctionChecks(str, sweepNo, setPassed)
 	CheckPSQChunkTimes(str, {20, 520})
 End
