@@ -26,6 +26,8 @@
 /// - Enter an input and output folder for the conversion
 /// - Wait until it's done
 ///
+/// If you want to continue a previous run, execute `ContinuePreviousRun()`
+///
 /// In the output folder there will be a `conversion.json` file with results of
 /// the conversion process. Search for the `error` key for failed conversions.
 ///
@@ -121,7 +123,7 @@ End
 static Function ProcessCurrentExperiment(STRUCT MultiExperimentProcessPrefs &prefs)
 
 	variable jsonID, index, ref, error
-	string outputFileTemplate, inputFile, outputFolder, history, path, message, file, regex
+	string outputFileTemplate, inputFile, outputFolder, history, path, message, file, regex, key
 
 	jsonID = GetJSON(prefs)
 
@@ -135,6 +137,16 @@ static Function ProcessCurrentExperiment(STRUCT MultiExperimentProcessPrefs &pre
 		outputFileTemplate = outputFolder + S_path + GetExperimentName()
 
 		path = "/log/" + num2str(JSON_GetVariable(jsonID, "/index"))
+
+		// delete the entries for the current index
+		// first, they might be present from earlier runs
+		WAVE/Z/T keys = JSON_GetKeys(jsonID, path, ignoreErr = 1)
+		if(WaveExists(keys))
+			for(key : keys)
+				JSON_Remove(jsonID, path + "/" + key)
+			endfor
+		endif
+
 		JSON_AddString(jsonID, path + "/from", inputFile)
 		JSON_AddString(jsonID, path + "/to", outputFileTemplate)
 
@@ -438,6 +450,25 @@ static Function NextFile(STRUCT MultiExperimentProcessPrefs &prefs)
 	endif
 
 	SavePackagePrefs(prefs)
+End
+
+/// @brief Continue a previously stopped/aborted run
+Function ContinuePreviousRun()
+
+	Execute/P/Q "SetIgorOption poundDefine=MIES_PXP_NWB_CONVERSION_SKIP_SAVING"
+	Execute/P/Q "COMPILEPROCEDURES "
+	Execute/P/Q "ContinuePreviousRunImpl()"
+End
+
+Function ContinuePreviousRunImpl()
+
+	STRUCT MultiExperimentProcessPrefs prefs
+
+	LoadPackagePrefs(prefs)
+
+	prefs.processRunning = 1
+
+	NextFile(prefs)
 End
 
 #ifdef MEP_DEBUGGING
