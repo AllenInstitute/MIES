@@ -2544,6 +2544,21 @@ static Function/WAVE SpikeSearchNumbersOfSpikes()
 	return wv
 End
 
+/// @brief Short last chunks of the incremental spike search during the chirp, each with the length of the chunk in ms,
+///        followed by the start and end of the parts above the level in ms relative to the start of the chunk
+static Function/WAVE SpikeSearchShortChunks()
+
+	Make/FREE/WAVE/N=2 wv
+	Make/FREE/D completeSpike = {0.44, 0.06, 0.36}
+	Make/FREE/D narrowCrossingsBeforeSpike = {1.2, 0.1, 0.12, 0.4, 0.8}
+	wv[0] = completeSpike
+	wv[1] = narrowCrossingsBeforeSpike
+
+	SetDimensionLabels(wv, "CompleteSpikeInShortChunk;NarrowCrossingsBeforeSpike", ROWS)
+
+	return wv
+End
+
 static Function/WAVE MultiDeviceBackgroundTasks()
 
 	Make/FREE/T wv = {TASKNAME_TPMD, TASKNAME_TIMERMD, TASKNAME_FIFOMONMD}

@@ -7292,7 +7292,8 @@ End
 /// Columns:
 /// - Type, Offset, Level, NumberOfSpikesReq: Arguments of the search the state belongs to
 /// - First, Last: Search range in ms from the DA data
-/// - SearchedUntil: Position in ms up to which the AD data was searched
+/// - SearchedUntil: Position in ms up to which the AD data was searched, for #PSQ_CHIRP the position before a spike
+///                  which was not acquired completely
 /// - NumberOfSpikesFound: Number of spikes found, see GetAnalysisFuncSpikeSearchPositions() for their positions
 Function/WAVE GetAnalysisFuncSpikeSearchState(string device)
 
