@@ -816,16 +816,23 @@ static Function SpikeSearchIncrementally([variable var])
 	endfor
 	last = IndexToScale(ad, DimSize(ad, ROWS) - 1, ROWS)
 
-	// one search over all data
-	[WAVE state, WAVE positions] = MIES_PSQ#PSQ_PrepareSpikeSearchState(device, headstage, PSQ_RAMP, first, PSQ_SPIKE_LEVEL, numberOfSpikesReq)
+	// state of a new sweep, see DC_Configure()
+	KillOrMoveToTrash(wv = GetAnalysisFuncSpikeSearchState(device))
+	KillOrMoveToTrash(wv = GetAnalysisFuncSpikeSearchPositions(device))
+
+	// one search over all data after the sweep
+	[WAVE state, WAVE positions] = MIES_PSQ#PSQ_PrepareSpikeSearchState(device, headstage, PSQ_RAMP, first, PSQ_SPIKE_LEVEL, numberOfSpikesReq, 0)
 	numFoundRef                  = MIES_PSQ#PSQ_SearchForSpikesIncrementally(ad, state, positions, headstage, first, last, PSQ_SPIKE_LEVEL, numberOfSpikesReq)
 	CHECK_EQUAL_VAR(numFoundRef, min(numberOfSpikesReq, DimSize(spikeStarts, ROWS) + 1))
 	Duplicate/FREE/R=[0, numFoundRef - 1][headstage] positions, positionsRef
 
-	// the same data acquired step by step in the next sweep, before which DC_Configure() clears the state
-	KillOrMoveToTrash(wv = state)
-	KillOrMoveToTrash(wv = positions)
-	[WAVE state, WAVE positions] = MIES_PSQ#PSQ_PrepareSpikeSearchState(device, headstage, PSQ_RAMP, first, PSQ_SPIKE_LEVEL, numberOfSpikesReq)
+	// the search after the sweep leaves the state of the device untouched
+	WAVE deviceState = GetAnalysisFuncSpikeSearchState(device)
+	CHECK_EQUAL_VAR(WaveRefsEqual(state, deviceState), 0)
+	CHECK_EQUAL_VAR(deviceState[headstage][%SearchedUntil], NaN)
+
+	// the same data acquired step by step during the sweep
+	[WAVE state, WAVE positions] = MIES_PSQ#PSQ_PrepareSpikeSearchState(device, headstage, PSQ_RAMP, first, PSQ_SPIKE_LEVEL, numberOfSpikesReq, 1)
 
 	// nothing acquired at fifo position zero, nothing to search up to the start and too few points after the start
 	Make/FREE/D acquiredEnds = {-DimDelta(ad, ROWS), 0, first, first + DimDelta(ad, ROWS), first + 2 * DimDelta(ad, ROWS), first + 4 * DimDelta(ad, ROWS)}

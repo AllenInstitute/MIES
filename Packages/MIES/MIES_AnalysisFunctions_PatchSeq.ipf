@@ -1411,17 +1411,25 @@ static Function PSQ_StoreStepSizeInLBN(string device, variable type, variable sw
 	ED_AddEntryToLabnotebook(device, key, values, overrideSweepNo = sweepNo)
 End
 
-/// @brief Return the spike search state of the device, the state of the headstage is reset if it belongs to
-///        a search with other arguments
+/// @brief Return the spike search state
 ///
-/// DC_Configure() clears the state before every sweep.
-static Function [WAVE state, WAVE positions] PSQ_PrepareSpikeSearchState(string device, variable headstage, variable type, variable offset, variable level, variable numberOfSpikesReq)
+/// During the sweep the state of the device is returned, the state of the headstage is reset if it belongs to a
+/// search with other arguments. DC_Configure() clears the state before every sweep.
+///
+/// Otherwise a free copy with the state of the headstage reset is returned, so that a search over all data neither
+/// uses nor changes the state of the search during the sweep.
+static Function [WAVE state, WAVE positions] PSQ_PrepareSpikeSearchState(string device, variable headstage, variable type, variable offset, variable level, variable numberOfSpikesReq, variable midSweep)
 
 	WAVE stateWave     = GetAnalysisFuncSpikeSearchState(device)
 	WAVE positionsWave = GetAnalysisFuncSpikeSearchPositions(device)
 
-	if(stateWave[headstage][%Type] == type && stateWave[headstage][%Offset] == offset                           \
-	   && stateWave[headstage][%Level] == level && stateWave[headstage][%NumberOfSpikesReq] == numberOfSpikesReq)
+	if(!midSweep)
+		Duplicate/FREE stateWave, freeState
+		Duplicate/FREE positionsWave, freePositions
+		WAVE stateWave     = freeState
+		WAVE positionsWave = freePositions
+	elseif(stateWave[headstage][%Type] == type && stateWave[headstage][%Offset] == offset                           \
+	       && stateWave[headstage][%Level] == level && stateWave[headstage][%NumberOfSpikesReq] == numberOfSpikesReq)
 		return [stateWave, positionsWave]
 	endif
 
@@ -1527,7 +1535,7 @@ End
 /// @retval numberOfSpikesFound number of spikes found
 static Function [WAVE spikeDetection, WAVE/Z/D spikePositions, variable numberOfSpikesFound] PSQ_SearchForSpikes(string device, variable type, WAVE sweepWave, variable headstage, variable offset, variable level, [variable searchEnd, variable numberOfSpikesReq, variable acquiredEnd])
 
-	variable first, last, overrideValue, rangeSearchLevel, midSweep, numFound
+	variable first, last, overrideValue, rangeSearchLevel, midSweep, numFound, searchUntil
 	variable minVal, maxVal, numSpikesFoundOverride
 	string msg
 
@@ -1554,9 +1562,9 @@ static Function [WAVE spikeDetection, WAVE/Z/D spikePositions, variable numberOf
 		ASSERT(IsFinite(acquiredEnd), "Expected a finite end of the acquired data")
 		ASSERT(IsWaveRefWave(sweepWave), "Expected the scaled data wave")
 		ASSERT(type != PSQ_CHIRP && type != PSQ_TRUE_REST_VM, "Unsupported type")
-
-		[WAVE state, WAVE positions] = PSQ_PrepareSpikeSearchState(device, headstage, type, offset, level, numberOfSpikesReq)
 	endif
+
+	[WAVE state, WAVE positions] = PSQ_PrepareSpikeSearchState(device, headstage, type, offset, level, numberOfSpikesReq, midSweep)
 
 	sprintf msg, "Type %d, headstage %d, offset %g, numberOfSpikesReq %d", type, headstage, offset, numberOfSpikesReq
 	DEBUGPRINT(msg)
@@ -1661,37 +1669,15 @@ static Function [WAVE spikeDetection, WAVE/Z/D spikePositions, variable numberOf
 			spikeDetection[headstage] = DimSize(spikePositionsResult, ROWS) > 0
 
 			numberOfSpikesFound = DimSize(spikePositionsResult, ROWS)
-		elseif(midSweep)
-			numFound                  = PSQ_SearchForSpikesIncrementally(singleAD, state, positions, headstage, first, min(last, acquiredEnd - DimDelta(singleAD, ROWS)), level, numberOfSpikesReq)
+		else
+			searchUntil = midSweep ? min(last, acquiredEnd - DimDelta(singleAD, ROWS)) : last
+
+			numFound                  = PSQ_SearchForSpikesIncrementally(singleAD, state, positions, headstage, first, searchUntil, level, numberOfSpikesReq)
 			spikeDetection[headstage] = IsFinite(numberOfSpikesReq) ? (numFound >= numberOfSpikesReq) : (numFound > 0)
 
 			Make/FREE/D/N=(numFound) spikePositions = positions[p][headstage]
 
 			numberOfSpikesFound = numFound
-		else
-			if(numberOfSpikesReq == 1)
-				// search the spike from the start till the end
-				FindLevel/Q/R=(first, last)/B=(PSQ_SPIKE_SEARCH_BOX_SIZE) singleAD, level
-				spikeDetection[headstage] = !V_flag
-
-				Make/FREE/D/N=1 spikePositions = V_LevelX
-
-				numberOfSpikesFound = spikeDetection[headstage]
-			elseif(numberOfSpikesReq > 1)
-				Make/D/FREE/N=0 crossings
-				FindLevels/Q/R=(first, last)/N=(numberOfSpikesReq)/DEST=crossings/EDGE=(FINDLEVEL_EDGE_INCREASING)/B=(PSQ_SPIKE_SEARCH_BOX_SIZE) singleAD, level
-				spikeDetection[headstage] = IsFinite(numberOfSpikesReq) ? (!V_flag) : (V_LevelsFound > 0)
-
-				Make/FREE/D/N=(V_LevelsFound) spikePositions
-
-				if(spikeDetection[headstage])
-					spikePositions[] = crossings[p]
-				endif
-
-				numberOfSpikesFound = V_LevelsFound
-			else
-				FATAL_ERROR("Invalid number of spikes value")
-			endif
 		endif
 	endif
 
