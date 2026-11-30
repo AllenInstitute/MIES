@@ -186,6 +186,12 @@ static Constant PSQ_LEAKCUR_TEST   = 0x3
 
 static Constant PSQ_DEFAULT_SAMPLING_MULTIPLIER = 4
 
+/// @name Range of autobias target voltages [mV], same as the limits of `setvar_DataAcq_AutoBiasV`
+///@{
+static Constant PSQ_AUTOBIAS_TARGETV_MIN = -99
+static Constant PSQ_AUTOBIAS_TARGETV_MAX = 99
+///@}
+
 static Constant PSQ_RHEOBASE_DURATION = 500
 
 static Constant PSQ_DA_FALLBACK_DASCALE_RANGE_FAC            = 1.5
@@ -4096,8 +4102,9 @@ static Function/S PSQ_CheckParamCommon(string name, STRUCT CheckParametersStruct
 		case "AutobiasTargetV": // fallthrough
 		case "AutobiasTargetVAtSetEnd":
 			val = AFH_GetAnalysisParamNumerical(name, s.params)
-			if(!IsFinite(val) || val == 0)
-				return "Invalid value " + num2str(val)
+			if(!(val >= PSQ_AUTOBIAS_TARGETV_MIN && val <= PSQ_AUTOBIAS_TARGETV_MAX) || val == 0)
+				sprintf str, "Invalid value %g, must be non-zero and in the range [%g, %g]", val, PSQ_AUTOBIAS_TARGETV_MIN, PSQ_AUTOBIAS_TARGETV_MAX
+				return str
 			endif
 			break
 		case "BaselineChunkLength":
@@ -6675,16 +6682,9 @@ End
 
 static Function PSQ_SetAutobiasTargetVIfPresent(string device, variable headstage, string params, string name)
 
-	variable value
-
-	value = AFH_GetAnalysisParamNumerical(name, params)
-
-	if(IsNaN(value))
-		// not present
-		return NaN
+	if(AFH_IsParameterPresent(name, params))
+		PSQ_SetAutobiasTargetV(device, headstage, AFH_GetAnalysisParamNumerical(name, params))
 	endif
-
-	PSQ_SetAutobiasTargetV(device, headstage, value)
 End
 
 static Function PSQ_SetAutobiasTargetV(string device, variable headstage, variable value)

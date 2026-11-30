@@ -1036,3 +1036,44 @@ static Function GAP_Works()
 End
 
 /// @}
+
+/// PSQ_CheckParamCommon with AutobiasTargetV and AutobiasTargetVAtSetEnd
+/// @{
+
+static Function/S CheckAutobiasTargetV_IGNORE(string name, variable var)
+
+	string params = ""
+
+	STRUCT CheckParametersStruct s
+
+	AFH_AddAnalysisParameterToParams(params, name, var = var)
+	s.params = params
+
+	return PSQ_Chirp_CheckParam(name, s)
+End
+
+// UTF_TD_GENERATOR DataGenerators#InvalidAutobiasTargetV
+static Function AutobiasTargetVRejectsInvalidValues([variable var])
+
+	string str
+
+	str = CheckAutobiasTargetV_IGNORE("AutobiasTargetV", var)
+	CHECK_PROPER_STR(str)
+
+	str = CheckAutobiasTargetV_IGNORE("AutobiasTargetVAtSetEnd", var)
+	CHECK_PROPER_STR(str)
+End
+
+// UTF_TD_GENERATOR DataGenerators#ValidAutobiasTargetV
+static Function AutobiasTargetVAcceptsValidValues([variable var])
+
+	string str
+
+	str = CheckAutobiasTargetV_IGNORE("AutobiasTargetV", var)
+	CHECK_NULL_STR(str)
+
+	str = CheckAutobiasTargetV_IGNORE("AutobiasTargetVAtSetEnd", var)
+	CHECK_NULL_STR(str)
+End
+
+/// @}
