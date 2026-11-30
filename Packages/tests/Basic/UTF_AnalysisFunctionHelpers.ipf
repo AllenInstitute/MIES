@@ -865,6 +865,51 @@ static Function SpikeSearchIncrementally([variable var])
 	CHECK_EQUAL_WAVES(positionsIncremental, positionsRef, mode = WAVE_DATA)
 End
 
+static Function SpikeSearchIncrementallyNonVC()
+
+	variable acquiredEnd, numFound, spikeStart, last
+	variable headstage = 1
+	variable first     = 20
+	variable step      = 7.5
+	variable level     = 0
+
+	// AD baseline with spikes of 1 ms, a step ends shortly after the rising edge of the spike at 49.94 ms, so that the
+	// next step searches it again, and another step ends at the rising edge of the spike at 80 ms
+	Make/FREE/D/N=10000 ad = -60
+	SetScale/P x, 0, 0.02, "ms", ad
+	Make/FREE/D spikeStarts = {49.94, 80, 120, 160}
+	for(spikeStart : spikeStarts)
+		ad[ScaleToIndex(ad, spikeStart, ROWS), ScaleToIndex(ad, spikeStart + 1, ROWS)] = 20
+	endfor
+	last = IndexToScale(ad, DimSize(ad, ROWS) - 1, ROWS)
+
+	// one search over all data
+	Duplicate/FREE/R=(first, last) ad, chunk
+	WAVE positionsRef = PA_SpikePositionsForNonVC(chunk, level)
+	CHECK_EQUAL_VAR(DimSize(positionsRef, ROWS), DimSize(spikeStarts, ROWS))
+
+	// the same data acquired step by step during the sweep, before which DC_Configure() clears the state
+	KillOrMoveToTrash(wv = GetAnalysisFuncSpikeSearchState(device))
+	KillOrMoveToTrash(wv = GetAnalysisFuncSpikeSearchPositions(device))
+	[WAVE state, WAVE positions] = MIES_PSQ#PSQ_PrepareSpikeSearchState(device, headstage, PSQ_CHIRP, first, level, Inf, 1)
+
+	for(acquiredEnd = first + step; acquiredEnd < last; acquiredEnd += step)
+		Duplicate/FREE ad, acquired
+		acquired[ScaleToIndex(acquired, acquiredEnd, ROWS) + 1, Inf] = NaN
+
+		numFound = MIES_PSQ#PSQ_SearchForSpikesIncrementallyNonVC(acquired, state, positions, headstage, first, acquiredEnd - DimDelta(acquired, ROWS), level)
+		CHECK_NO_RTE()
+	endfor
+
+	// all data acquired
+	numFound = MIES_PSQ#PSQ_SearchForSpikesIncrementallyNonVC(ad, state, positions, headstage, first, last, level)
+
+	CHECK_EQUAL_VAR(numFound, DimSize(positionsRef, ROWS))
+	Duplicate/FREE/R=[0, numFound - 1][headstage] positions, positionsIncremental
+	Redimension/N=(-1, 0) positionsIncremental
+	CHECK_EQUAL_WAVES(positionsIncremental, positionsRef, mode = WAVE_DATA)
+End
+
 /// END PSQ_SearchForSpikesIncrementally
 /// @}
 
