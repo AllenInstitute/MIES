@@ -1421,11 +1421,11 @@ End
 /// @param[in] numberOfSpikesReq     [optional, defaults to one] number of spikes to look for
 ///                                  Positive finite value: Return value is 1 iff at least `numberOfSpikes` were found
 ///                                  Inf: Return value is 1 if at least 1 spike was found
-/// @param[out] spikePositions       [optional] returns the position of the first `numberOfSpikes` found on success in ms
-/// @param[out] numberOfSpikesFound  [optional] returns the number of spikes found
 ///
-/// @return labnotebook value wave suitable for ED_AddEntryToLabnotebook()
-static Function/WAVE PSQ_SearchForSpikes(string device, variable type, WAVE sweepWave, variable headstage, variable offset, variable level, [variable searchEnd, variable numberOfSpikesReq, WAVE spikePositions, variable &numberOfSpikesFound])
+/// @retval spikeDetection      labnotebook value wave suitable for ED_AddEntryToLabnotebook()
+/// @retval spikePositions      position of the first `numberOfSpikes` found on success in ms
+/// @retval numberOfSpikesFound number of spikes found
+static Function [WAVE spikeDetection, WAVE/Z/D spikePositions, variable numberOfSpikesFound] PSQ_SearchForSpikes(string device, variable type, WAVE sweepWave, variable headstage, variable offset, variable level, [variable searchEnd, variable numberOfSpikesReq])
 
 	variable first, last, overrideValue, rangeSearchLevel
 	variable minVal, maxVal, numSpikesFoundOverride
@@ -1447,9 +1447,7 @@ static Function/WAVE PSQ_SearchForSpikes(string device, variable type, WAVE swee
 		numberOfSpikesReq = trunc(numberOfSpikesReq)
 	endif
 
-	if(!ParamIsDefault(numberOfSpikesFound))
-		numberOfSpikesFound = NaN
-	endif
+	numberOfSpikesFound = NaN
 
 	sprintf msg, "Type %d, headstage %d, offset %g, numberOfSpikesReq %d", type, headstage, offset, numberOfSpikesReq
 	DEBUGPRINT(msg)
@@ -1467,7 +1465,7 @@ static Function/WAVE PSQ_SearchForSpikes(string device, variable type, WAVE swee
 				first = 0
 				last  = searchEnd
 			else
-				return spikeDetection
+				return [spikeDetection, $"", numberOfSpikesFound]
 			endif
 		else
 			rangeSearchLevel = minVal + GetMachineEpsilon(WaveType(singleDA))
@@ -1528,15 +1526,9 @@ static Function/WAVE PSQ_SearchForSpikes(string device, variable type, WAVE swee
 			spikeDetection[headstage] = overrideValue >= first && overrideValue <= last
 		endif
 
-		if(!ParamIsDefault(spikePositions))
-			ASSERT(WaveExists(spikePositions), "Wave spikePositions must exist")
-			Redimension/D/N=(numSpikesFoundOverride) spikePositions
-			spikePositions[] = overrideValue
-		endif
+		Make/FREE/D/N=(numSpikesFoundOverride) spikePositions = overrideValue
 
-		if(!ParamIsDefault(numberOfSpikesFound))
-			numberOfSpikesFound = numSpikesFoundOverride
-		endif
+		numberOfSpikesFound = numSpikesFoundOverride
 	else
 
 		WAVE singleAD = AFH_ExtractOneDimDataFromSweep(device, sweepWave, headstage, XOP_CHANNEL_TYPE_ADC, config = config)
@@ -1551,41 +1543,28 @@ static Function/WAVE PSQ_SearchForSpikes(string device, variable type, WAVE swee
 
 			spikeDetection[headstage] = DimSize(spikePositionsResult, ROWS) > 0
 
-			if(!ParamIsDefault(numberOfSpikesFound))
-				numberOfSpikesFound = DimSize(spikePositionsResult, ROWS)
-			endif
+			numberOfSpikesFound = DimSize(spikePositionsResult, ROWS)
 		else
 			if(numberOfSpikesReq == 1)
 				// search the spike from the start till the end
 				FindLevel/Q/R=(first, last)/B=3 singleAD, level
 				spikeDetection[headstage] = !V_flag
 
-				if(!ParamIsDefault(spikePositions))
-					ASSERT(WaveExists(spikePositions), "Wave spikePositions must exist")
-					Redimension/D/N=(numberOfSpikesReq) spikePositions
-					spikePositions[0] = V_LevelX
-				endif
+				Make/FREE/D/N=1 spikePositions = V_LevelX
 
-				if(!ParamIsDefault(numberOfSpikesFound))
-					numberOfSpikesFound = spikeDetection[headstage]
-				endif
+				numberOfSpikesFound = spikeDetection[headstage]
 			elseif(numberOfSpikesReq > 1)
 				Make/D/FREE/N=0 crossings
 				FindLevels/Q/R=(first, last)/N=(numberOfSpikesReq)/DEST=crossings/EDGE=(FINDLEVEL_EDGE_INCREASING)/B=3 singleAD, level
 				spikeDetection[headstage] = IsFinite(numberOfSpikesReq) ? (!V_flag) : (V_LevelsFound > 0)
 
-				if(!ParamIsDefault(spikePositions))
-					ASSERT(WaveExists(spikePositions), "Wave spikePositions must exist")
-					Redimension/D/N=(V_LevelsFound) spikePositions
+				Make/FREE/D/N=(V_LevelsFound) spikePositions
 
-					if(spikeDetection[headstage])
-						spikePositions[] = crossings[p]
-					endif
+				if(spikeDetection[headstage])
+					spikePositions[] = crossings[p]
 				endif
 
-				if(!ParamIsDefault(numberOfSpikesFound))
-					numberOfSpikesFound = V_LevelsFound
-				endif
+				numberOfSpikesFound = V_LevelsFound
 			else
 				FATAL_ERROR("Invalid number of spikes value")
 			endif
@@ -1594,7 +1573,9 @@ static Function/WAVE PSQ_SearchForSpikes(string device, variable type, WAVE swee
 
 	ASSERT(IsFinite(spikeDetection[headstage]), "Expected finite result")
 
-	return DEBUGPRINTw(spikeDetection)
+	DEBUGPRINT("spikeDetection: ", wv = spikeDetection)
+
+	return [spikeDetection, spikePositions, numberOfSpikesFound]
 End
 
 /// @brief Return a sweep number of an existing sweep matching the following conditions
@@ -4831,9 +4812,8 @@ Function PSQ_DAScale(string device, STRUCT AnalysisFunction_V3 &s)
 				elseif(!cmpstr(opMode, PSQ_DS_SUPRA))
 					totalOnsetDelay = GetTotalOnsetDelayFromDevice(device)
 
-					WAVE spikeDetection = PSQ_SearchForSpikes(device, PSQ_DA_SCALE, sweep, s.headstage, totalOnsetDelay,                       \
-					                                          PSQ_DS_SPIKE_LEVEL, numberOfSpikesReq = Inf, numberOfSpikesFound = numberOfSpikes)
-					key = CreateAnaFuncLBNKey(PSQ_DA_SCALE, PSQ_FMT_LBN_SPIKE_DETECT)
+					[WAVE spikeDetection, WAVE spikePositions, numberOfSpikes] = PSQ_SearchForSpikes(device, PSQ_DA_SCALE, sweep, s.headstage, totalOnsetDelay, PSQ_DS_SPIKE_LEVEL, numberOfSpikesReq = Inf)
+					key                                                        = CreateAnaFuncLBNKey(PSQ_DA_SCALE, PSQ_FMT_LBN_SPIKE_DETECT)
 					ED_AddEntryToLabnotebook(device, key, spikeDetection, unit = LABNOTEBOOK_BINARY_UNIT, overrideSweepNo = s.sweepNo)
 
 					WAVE numberOfSpikesLBN = LBN_GetNumericWave()
@@ -5251,7 +5231,7 @@ End
 Function PSQ_SquarePulse(string device, STRUCT AnalysisFunction_V3 &s)
 
 	variable stepsize, DAScale, totalOnsetDelay, setPassed, sweepPassed, multiplier
-	variable val, samplingFrequencyPassed, asyncAlarmPassed, ret, limitCheck
+	variable val, samplingFrequencyPassed, asyncAlarmPassed, ret, limitCheck, numberOfSpikesFound
 	string key, msg
 
 	multiplier = AFH_GetAnalysisParamNumerical("SamplingMultiplier", s.params)
@@ -5315,9 +5295,8 @@ Function PSQ_SquarePulse(string device, STRUCT AnalysisFunction_V3 &s)
 
 			totalOnsetDelay = GetTotalOnsetDelay(numericalValues, s.sweepNo)
 
-			WAVE spikeDetection = PSQ_SearchForSpikes(device, PSQ_SQUARE_PULSE, sweepWave, s.headstage, \
-			                                          totalOnsetDelay, PSQ_SPIKE_LEVEL)
-			key = CreateAnaFuncLBNKey(PSQ_SQUARE_PULSE, PSQ_FMT_LBN_SPIKE_DETECT)
+			[WAVE spikeDetection, WAVE spikePositions, numberOfSpikesFound] = PSQ_SearchForSpikes(device, PSQ_SQUARE_PULSE, sweepWave, s.headstage, totalOnsetDelay, PSQ_SPIKE_LEVEL)
+			key                                                             = CreateAnaFuncLBNKey(PSQ_SQUARE_PULSE, PSQ_FMT_LBN_SPIKE_DETECT)
 			ED_AddEntryToLabnotebook(device, key, spikeDetection, unit = LABNOTEBOOK_BINARY_UNIT)
 
 			key      = CreateAnaFuncLBNKey(PSQ_SQUARE_PULSE, PSQ_FMT_LBN_STEPSIZE, query = 1)
@@ -5529,7 +5508,7 @@ Function PSQ_Rheobase(string device, STRUCT AnalysisFunction_V3 &s)
 
 	variable DAScale, val, numSweeps, currentSweepHasSpike, lastSweepHasSpike, setPassed, diff, limitCheck
 	variable baselineQCPassed, finalDAScale, initialDAScale, stepSize, previousStepSize, samplingFrequencyPassed
-	variable totalOnsetDelay, asyncAlarmPassed
+	variable totalOnsetDelay, asyncAlarmPassed, numberOfSpikesFound
 	variable i, ret, numSweepsWithSpikeDetection, sweepNoFound, length, minLength, multiplier, chunk
 	string key, msg
 
@@ -5680,9 +5659,8 @@ Function PSQ_Rheobase(string device, STRUCT AnalysisFunction_V3 &s)
 
 			totalOnsetDelay = GetTotalOnsetDelay(numericalValues, s.sweepNo)
 
-			WAVE spikeDetection = PSQ_SearchForSpikes(device, PSQ_RHEOBASE, sweepWave, s.headstage, totalOnsetDelay, \
-			                                          PSQ_SPIKE_LEVEL)
-			key = CreateAnaFuncLBNKey(PSQ_RHEOBASE, PSQ_FMT_LBN_SPIKE_DETECT)
+			[WAVE spikeDetection, WAVE spikePositions, numberOfSpikesFound] = PSQ_SearchForSpikes(device, PSQ_RHEOBASE, sweepWave, s.headstage, totalOnsetDelay, PSQ_SPIKE_LEVEL)
+			key                                                             = CreateAnaFuncLBNKey(PSQ_RHEOBASE, PSQ_FMT_LBN_SPIKE_DETECT)
 			ED_AddEntryToLabnotebook(device, key, spikeDetection, unit = LABNOTEBOOK_BINARY_UNIT)
 
 			key = CreateAnaFuncLBNKey(PSQ_RHEOBASE, PSQ_FMT_LBN_SPIKE_DETECT, query = 1)
@@ -6004,7 +5982,7 @@ Function PSQ_Ramp(string device, STRUCT AnalysisFunction_V3 &s)
 	variable baselineQCPassed, finalDAScale, initialDAScale, samplingFrequencyPassed
 	variable lastFifoPos, totalOnsetDelay, fifoInStimsetTime
 	variable i, ret, numSweepsWithSpikeDetection, sweepNoFound, length, minLength, asyncAlarmPassed
-	variable DAC, sweepPassed, sweepsInSet, passesInSet, acquiredSweepsInSet, enoughSpikesFound
+	variable DAC, sweepPassed, sweepsInSet, passesInSet, acquiredSweepsInSet, enoughSpikesFound, numberOfSpikesFound
 	variable pulseStart, pulseDuration, fifoPos, fifoOffset, numberOfSpikes, multiplier, chunk
 	string key, msg, stimset
 	string fifoname
@@ -6174,9 +6152,7 @@ Function PSQ_Ramp(string device, STRUCT AnalysisFunction_V3 &s)
 	if(IsNaN(enoughSpikesFound) && fifoInStimsetTime >= pulseStart) // spike search was inconclusive up to now
 		// and we are after the pulse onset
 
-		Make/FREE/D spikePos
-		WAVE spikeDetection = PSQ_SearchForSpikes(device, PSQ_RAMP, s.scaledDACWave, s.headstage,                                                \
-		                                          totalOnsetDelay, PSQ_SPIKE_LEVEL, spikePositions = spikePos, numberOfSpikesReq = numberOfSpikes)
+		[WAVE spikeDetection, WAVE spikePos, numberOfSpikesFound] = PSQ_SearchForSpikes(device, PSQ_RAMP, s.scaledDACWave, s.headstage, totalOnsetDelay, PSQ_SPIKE_LEVEL, numberOfSpikesReq = numberOfSpikes)
 
 		if(spikeDetection[s.headstage]                                                                    \
 		   && ((TestOverrideActive() && (fifoInStimsetTime > WaveMax(spikePos))) || !TestOverrideActive()))
@@ -7329,9 +7305,8 @@ Function PSQ_Chirp(string device, STRUCT AnalysisFunction_V3 &s)
 		if(fifoTime > chirpStart)
 			level = AFH_GetAnalysisParamNumerical("FailedLevel", s.params)
 
-			WAVE spikeDetection = PSQ_SearchForSpikes(device, PSQ_CHIRP, s.scaledDACWave, s.headstage, chirpStart, level, searchEnd = chirpEnd, \
-			                                          numberOfSpikesFound = numberOfSpikesFound, numberOfSpikesReq = Inf)
-			WaveClear spikeDetection
+			[WAVE spikeDetection, WAVE spikePositions, numberOfSpikesFound] = PSQ_SearchForSpikes(device, PSQ_CHIRP, s.scaledDACWave, s.headstage, chirpStart, level, searchEnd = chirpEnd, numberOfSpikesReq = Inf)
+			WaveClear spikeDetection, spikePositions
 
 			if(numberOfSpikesFound > 0)
 				WAVE spikePass = LBN_GetNumericWave()
@@ -9170,10 +9145,7 @@ static Function [variable spikeQCPassed, WAVE spikePositions] PSQ_VM_CheckForSpi
 
 	totalOnsetDelay = GetTotalOnsetDelayFromDevice(device)
 
-	Make/FREE/N=0 spikePositions
-	WAVE spikeDetection = PSQ_SearchForSpikes(device, PSQ_TRUE_REST_VM, scaledDACWave, headstage, totalOnsetDelay,       \
-	                                          level, numberOfSpikesFound = numberOfSpikesFound, numberOfSpikesReq = Inf, \
-	                                          spikePositions = spikePositions)
+	[WAVE spikeDetection, WAVE spikePositions, numberOfSpikesFound] = PSQ_SearchForSpikes(device, PSQ_TRUE_REST_VM, scaledDACWave, headstage, totalOnsetDelay, level, numberOfSpikesReq = Inf)
 	WaveClear spikeDetection
 
 	spikeQCPassed = (numberOfSpikesFound == 0)
