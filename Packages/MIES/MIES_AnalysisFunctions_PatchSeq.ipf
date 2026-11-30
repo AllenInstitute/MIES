@@ -1417,7 +1417,7 @@ End
 ///                                  Inf: Return value is 1 if at least 1 spike was found
 ///
 /// @retval spikeDetection      labnotebook value wave suitable for ED_AddEntryToLabnotebook()
-/// @retval spikePositions      position of the first `numberOfSpikes` found on success in ms
+/// @retval spikePositions      position of the first `numberOfSpikes` found on success in ms, null wave otherwise
 /// @retval numberOfSpikesFound number of spikes found
 static Function [WAVE spikeDetection, WAVE/Z/D spikePositions, variable numberOfSpikesFound] PSQ_SearchForSpikes(string device, variable type, WAVE sweepWave, variable headstage, variable offset, variable level, [variable searchEnd, variable numberOfSpikesReq])
 
@@ -1568,6 +1568,11 @@ static Function [WAVE spikeDetection, WAVE/Z/D spikePositions, variable numberOf
 	ASSERT(IsFinite(spikeDetection[headstage]), "Expected finite result")
 
 	DEBUGPRINT("spikeDetection: ", wv = spikeDetection)
+
+	// the test override sets the spike detection and positions independently
+	if(!TestOverrideActive() && !spikeDetection[headstage])
+		return [spikeDetection, $"", numberOfSpikesFound]
+	endif
 
 	return [spikeDetection, spikePositions, numberOfSpikesFound]
 End
@@ -9110,7 +9115,7 @@ static Function PSQ_VM_EvaluateAverageVoltage(string device, variable sweepNo, v
 	return averageQCPassed
 End
 
-static Function [variable spikeQCPassed, WAVE spikePositions] PSQ_VM_CheckForSpikes(string device, variable sweepNo, variable headstage, WAVE scaledDACWave, variable level)
+static Function [variable spikeQCPassed, WAVE/Z spikePositions] PSQ_VM_CheckForSpikes(string device, variable sweepNo, variable headstage, WAVE scaledDACWave, variable level)
 
 	variable totalOnsetDelay, numberOfSpikesFound
 	string key
