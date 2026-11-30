@@ -816,7 +816,11 @@ static Function SpikeSearchIncrementally([variable var])
 	endfor
 	last = IndexToScale(ad, DimSize(ad, ROWS) - 1, ROWS)
 
-	// one search over all data
+	// state of a new sweep, see DC_Configure()
+	KillOrMoveToTrash(wv = GetAnalysisFuncSpikeSearchState(device))
+	KillOrMoveToTrash(wv = GetAnalysisFuncSpikeSearchPositions(device))
+
+	// one search over all data after the sweep
 	[WAVE state, WAVE positions] = MIES_PSQ#PSQ_PrepareSpikeSearchState(device, headstage, PSQ_RAMP, first, PSQ_SPIKE_LEVEL, numberOfSpikesReq)
 	numFoundRef                  = MIES_PSQ#PSQ_SearchForSpikesIncrementally(ad, state, positions, headstage, first, last, PSQ_SPIKE_LEVEL, numberOfSpikesReq)
 	CHECK_EQUAL_VAR(numFoundRef, min(numberOfSpikesReq, DimSize(spikeStarts, ROWS) + 1))

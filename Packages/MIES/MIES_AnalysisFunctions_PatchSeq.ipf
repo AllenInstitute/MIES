@@ -1454,8 +1454,8 @@ End
 /// @param positions         spike positions, see GetAnalysisFuncSpikeSearchPositions()
 /// @param headstage         headstage
 /// @param first             start of the search range in ms
-/// @param last              end of the search range in ms, at most one point before the last acquired point, as the
-///                          box smoothing of the last acquired point needs the next point
+/// @param last              end of the search range in ms, during the sweep at most one point before the last acquired
+///                          point, as the box smoothing of the last acquired point needs the next point
 /// @param level             level of the spike search
 /// @param numberOfSpikesReq number of spikes to look for, Inf for all
 ///
@@ -1512,26 +1512,28 @@ End
 /// @brief Search the AD channel of the given headstage for spikes from the
 /// pulse onset until the end of the sweep or `searchEnd` if given
 ///
+/// The search keeps its state in GetAnalysisFuncSpikeSearchState() and GetAnalysisFuncSpikeSearchPositions(). A
+/// search with the same arguments as the previous one continues it and only covers the data not searched yet, so
+/// that a search during the sweep only covers the newly acquired data. DC_Configure() clears the state before every
+/// sweep, therefore the search is only meant for the sweep being acquired, not for an older sweep.
+///
 /// @param[in] device            device
 /// @param[in] type                  One of @ref PatchSeqAnalysisFunctionTypes
 /// @param[in] sweepWave             sweep wave with acquired data
 /// @param[in] headstage             headstage in the range [0, NUM_HEADSTAGES[
 /// @param[in] offset                offset in ms where the spike search should start, commonly the totalOnsetDelay
 /// @param[in] level                 set the level for the spike search
-/// @param[in] searchEnd             [optional, defaults to inf] total length in ms of the spike search, relative to sweepWave start
+/// @param[in] searchEnd             [optional, defaults to inf] total length in ms of the spike search, relative to sweepWave start.
+///                                  During the sweep it must lie within the acquired data, see
+///                                  PSQ_GetSpikeSearchEndDuringSweep().
 /// @param[in] numberOfSpikesReq     [optional, defaults to one] number of spikes to look for
 ///                                  Positive finite value: Return value is 1 iff at least `numberOfSpikes` were found
 ///                                  Inf: Return value is 1 if at least 1 spike was found
-/// @param[in] midSweep              [optional, defaults to false] search during the sweep in `sweepWave`, the scaled
-///                                  data wave, up to `searchEnd`, which must lie within the acquired data. The search
-///                                  then only covers the data acquired since the previous search during the same
-///                                  sweep, see GetAnalysisFuncSpikeSearchState(). Not supported for #PSQ_CHIRP and
-///                                  #PSQ_TRUE_REST_VM.
 ///
 /// @retval spikeDetection      labnotebook value wave suitable for ED_AddEntryToLabnotebook()
 /// @retval spikePositions      position of the first `numberOfSpikes` found on success in ms, null wave otherwise
 /// @retval numberOfSpikesFound number of spikes found
-static Function [WAVE spikeDetection, WAVE/Z/D spikePositions, variable numberOfSpikesFound] PSQ_SearchForSpikes(string device, variable type, WAVE sweepWave, variable headstage, variable offset, variable level, [variable searchEnd, variable numberOfSpikesReq, variable midSweep])
+static Function [WAVE spikeDetection, WAVE/Z/D spikePositions, variable numberOfSpikesFound] PSQ_SearchForSpikes(string device, variable type, WAVE sweepWave, variable headstage, variable offset, variable level, [variable searchEnd, variable numberOfSpikesReq])
 
 	variable first, last, pulseEnd, overrideValue, rangeSearchLevel, numFound
 	variable minVal, maxVal, numSpikesFoundOverride
@@ -1555,19 +1557,7 @@ static Function [WAVE spikeDetection, WAVE/Z/D spikePositions, variable numberOf
 
 	numberOfSpikesFound = NaN
 
-	if(ParamIsDefault(midSweep))
-		midSweep = 0
-	else
-		midSweep = !!midSweep
-	endif
-
-	if(midSweep)
-		ASSERT(IsFinite(searchEnd), "Expected a finite search end")
-		ASSERT(IsWaveRefWave(sweepWave), "Expected the scaled data wave")
-		ASSERT(type != PSQ_CHIRP && type != PSQ_TRUE_REST_VM, "Unsupported type")
-
-		[WAVE state, WAVE positions] = PSQ_PrepareSpikeSearchState(device, headstage, type, offset, level, numberOfSpikesReq)
-	endif
+	[WAVE state, WAVE positions] = PSQ_PrepareSpikeSearchState(device, headstage, type, offset, level, numberOfSpikesReq)
 
 	sprintf msg, "Type %d, headstage %d, offset %g, numberOfSpikesReq %d", type, headstage, offset, numberOfSpikesReq
 	DEBUGPRINT(msg)
@@ -1575,12 +1565,12 @@ static Function [WAVE spikeDetection, WAVE/Z/D spikePositions, variable numberOf
 	if(type == PSQ_CHIRP || type == PSQ_TRUE_REST_VM)
 		first    = offset
 		pulseEnd = Inf
-	elseif(midSweep && IsFinite(state[headstage][%First]))
+	elseif(IsFinite(state[headstage][%First]))
 		first    = state[headstage][%First]
 		pulseEnd = state[headstage][%PulseEnd]
 	else
 		// search pulse in DA and use the pulse as search region
-		WAVE singleDA = AFH_ExtractOneDimDataFromSweep(device, sweepWave, headstage, XOP_CHANNEL_TYPE_DAC, config = config, dontDuplicate = midSweep)
+		WAVE singleDA = AFH_ExtractOneDimDataFromSweep(device, sweepWave, headstage, XOP_CHANNEL_TYPE_DAC, config = config, dontDuplicate = 1)
 		[minVal, maxVal] = WaveMinAndMax(singleDA, offset, Inf)
 
 		if(minVal == 0 && maxVal == 0)
@@ -1605,10 +1595,8 @@ static Function [WAVE spikeDetection, WAVE/Z/D spikePositions, variable numberOf
 			endif
 		endif
 
-		if(midSweep)
-			state[headstage][%First]    = first
-			state[headstage][%PulseEnd] = pulseEnd
-		endif
+		state[headstage][%First]    = first
+		state[headstage][%PulseEnd] = pulseEnd
 	endif
 
 	last = min(pulseEnd, searchEnd)
@@ -1661,7 +1649,7 @@ static Function [WAVE spikeDetection, WAVE/Z/D spikePositions, variable numberOf
 		numberOfSpikesFound = numSpikesFoundOverride
 	else
 
-		WAVE singleAD = AFH_ExtractOneDimDataFromSweep(device, sweepWave, headstage, XOP_CHANNEL_TYPE_ADC, config = config, dontDuplicate = midSweep)
+		WAVE singleAD = AFH_ExtractOneDimDataFromSweep(device, sweepWave, headstage, XOP_CHANNEL_TYPE_ADC, config = config, dontDuplicate = 1)
 		ASSERT(!cmpstr(WaveUnits(singleAD, -1), "mV"), "Unexpected AD Unit")
 
 		if(type == PSQ_CHIRP)
@@ -1674,37 +1662,13 @@ static Function [WAVE spikeDetection, WAVE/Z/D spikePositions, variable numberOf
 			spikeDetection[headstage] = DimSize(spikePositionsResult, ROWS) > 0
 
 			numberOfSpikesFound = DimSize(spikePositionsResult, ROWS)
-		elseif(midSweep)
+		else
 			numFound                  = PSQ_SearchForSpikesIncrementally(singleAD, state, positions, headstage, first, last, level, numberOfSpikesReq)
 			spikeDetection[headstage] = IsFinite(numberOfSpikesReq) ? (numFound >= numberOfSpikesReq) : (numFound > 0)
 
 			Make/FREE/D/N=(numFound) spikePositions = positions[p][headstage]
 
 			numberOfSpikesFound = numFound
-		else
-			if(numberOfSpikesReq == 1)
-				// search the spike from the start till the end
-				FindLevel/Q/R=(first, last)/B=(PSQ_SPIKE_SEARCH_BOX_SIZE) singleAD, level
-				spikeDetection[headstage] = !V_flag
-
-				Make/FREE/D/N=1 spikePositions = V_LevelX
-
-				numberOfSpikesFound = spikeDetection[headstage]
-			elseif(numberOfSpikesReq > 1)
-				Make/D/FREE/N=0 crossings
-				FindLevels/Q/R=(first, last)/N=(numberOfSpikesReq)/DEST=crossings/EDGE=(FINDLEVEL_EDGE_INCREASING)/B=(PSQ_SPIKE_SEARCH_BOX_SIZE) singleAD, level
-				spikeDetection[headstage] = IsFinite(numberOfSpikesReq) ? (!V_flag) : (V_LevelsFound > 0)
-
-				Make/FREE/D/N=(V_LevelsFound) spikePositions
-
-				if(spikeDetection[headstage])
-					spikePositions[] = crossings[p]
-				endif
-
-				numberOfSpikesFound = V_LevelsFound
-			else
-				FATAL_ERROR("Invalid number of spikes value")
-			endif
 		endif
 	endif
 
@@ -6303,7 +6267,7 @@ Function PSQ_Ramp(string device, STRUCT AnalysisFunction_V3 &s)
 	if(IsNaN(enoughSpikesFound) && fifoInStimsetTime >= pulseStart) // spike search was inconclusive up to now
 		// and we are after the pulse onset
 
-		[WAVE spikeDetection, WAVE spikePos, numberOfSpikesFound] = PSQ_SearchForSpikes(device, PSQ_RAMP, s.scaledDACWave, s.headstage, totalOnsetDelay, PSQ_SPIKE_LEVEL, searchEnd = PSQ_GetSpikeSearchEndDuringSweep(s), numberOfSpikesReq = numberOfSpikes, midSweep = 1)
+		[WAVE spikeDetection, WAVE spikePos, numberOfSpikesFound] = PSQ_SearchForSpikes(device, PSQ_RAMP, s.scaledDACWave, s.headstage, totalOnsetDelay, PSQ_SPIKE_LEVEL, searchEnd = PSQ_GetSpikeSearchEndDuringSweep(s), numberOfSpikesReq = numberOfSpikes)
 
 		if(spikeDetection[s.headstage]                                                                    \
 		   && ((TestOverrideActive() && (fifoInStimsetTime > WaveMax(spikePos))) || !TestOverrideActive()))

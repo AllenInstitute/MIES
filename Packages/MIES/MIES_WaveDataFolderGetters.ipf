@@ -7295,21 +7295,23 @@ Function/WAVE GetAnalysisFuncIndexingHelper(string device)
 	return wv
 End
 
-/// @brief Return the state of the spike search during a sweep, used by PSQ_SearchForSpikes()
+/// @brief Return the state of the spike search of the sweep being acquired, used by PSQ_SearchForSpikes()
 ///
 /// The search range and the position up to which the AD data was searched are kept, so that
-/// the next search during the same sweep only covers the newly acquired data. The search range
-/// is determined from the DA data, which does not change during a search, PSQ_Ramp() suppresses
-/// the DA output only after the search found its spikes. DC_Configure() clears the state before
-/// every sweep.
+/// the next search in the same sweep only covers the data not searched yet, e.g. the data
+/// acquired since the previous search during the sweep. The search range is determined from the
+/// DA data, which does not change during a search, PSQ_Ramp() suppresses the DA output only after
+/// the search found its spikes. DC_Configure() clears the state before every sweep, so the state
+/// only belongs to the sweep being acquired and not to an older sweep.
 ///
 /// Rows:
 /// - NUM_HEADSTAGES
 ///
 /// Columns:
 /// - Type, Offset, Level, NumberOfSpikesReq: Arguments of the search the state belongs to
-/// - First: Start of the search range in ms from the DA data
-/// - PulseEnd: End of the pulse in ms from the DA data for #PSQ_DA_SCALE, Inf otherwise
+/// - First: Start of the search range in ms from the DA data, NaN for #PSQ_CHIRP and #PSQ_TRUE_REST_VM
+/// - PulseEnd: End of the pulse in ms from the DA data for #PSQ_DA_SCALE, NaN for #PSQ_CHIRP and
+///             #PSQ_TRUE_REST_VM, Inf otherwise
 /// - SearchedUntil: Position in ms up to which the AD data was searched
 /// - NumberOfSpikesFound: Number of spikes found, see GetAnalysisFuncSpikeSearchPositions() for their positions
 Function/WAVE GetAnalysisFuncSpikeSearchState(string device)
@@ -7336,7 +7338,7 @@ Function/WAVE GetAnalysisFuncSpikeSearchState(string device)
 	return wv
 End
 
-/// @brief Return the positions in ms of the spikes found by the spike search during a sweep
+/// @brief Return the positions in ms of the spikes found by the spike search of the sweep being acquired
 ///
 /// Rows:
 /// - Spikes, see GetAnalysisFuncSpikeSearchState() for the number of spikes found
