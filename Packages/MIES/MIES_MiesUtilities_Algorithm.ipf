@@ -123,8 +123,8 @@ Function CalculateTPLikePropsFromSweep(WAVE numericalValues, WAVE textualValues,
 		DAcol = AFH_GetDAQDataColumn(config, DACs[i], XOP_CHANNEL_TYPE_DAC)
 		ADcol = AFH_GetDAQDataColumn(config, ADCs[i], XOP_CHANNEL_TYPE_ADC)
 
-		WAVE DA = ExtractOneDimDataFromSweep(config, sweep, DACol)
-		WAVE AD = ExtractOneDimDataFromSweep(config, sweep, ADcol)
+		WAVE DA = ExtractOneDimDataFromSweep(config, sweep, DACol, dontDuplicate = 1)
+		WAVE AD = ExtractOneDimDataFromSweep(config, sweep, ADcol, dontDuplicate = 1)
 
 		onsetDelayPoint = (totalOnsetDelay - DimOffset(DA, ROWS)) / DimDelta(DA, ROWS)
 

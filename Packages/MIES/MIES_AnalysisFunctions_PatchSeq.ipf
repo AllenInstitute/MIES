@@ -309,7 +309,7 @@ static Function/WAVE PSQ_DeterminePulseDuration(string device, variable sweepNo,
 			continue
 		endif
 
-		allSingleDA[i] = AFH_ExtractOneDimDataFromSweep(device, sweepWave, i, XOP_CHANNEL_TYPE_DAC, config = config)
+		allSingleDA[i] = AFH_ExtractOneDimDataFromSweep(device, sweepWave, i, XOP_CHANNEL_TYPE_DAC, config = config, dontDuplicate = 1)
 	endfor
 
 	WAVE durations = PSQ_DeterminePulseDurationFinder(statusHS, allSingleDA, type, totalOnsetDelay)
@@ -6461,7 +6461,7 @@ static Function [variable boundsAction, variable scalingFactorDAScale] PSQ_CR_De
 	string msg, str, graph, key
 
 	WAVE config   = GetDAQConfigWave(device)
-	WAVE singleAD = AFH_ExtractOneDimDataFromSweep(device, scaledDACWave, headstage, XOP_CHANNEL_TYPE_ADC, config = config)
+	WAVE singleAD = AFH_ExtractOneDimDataFromSweep(device, scaledDACWave, headstage, XOP_CHANNEL_TYPE_ADC, config = config, dontDuplicate = 1)
 
 	[lowerValue, upperValue] = WaveMinAndMax(singleAD, chirpStart, cycleEnd)
 
