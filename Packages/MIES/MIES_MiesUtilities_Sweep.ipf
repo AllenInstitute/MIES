@@ -115,20 +115,21 @@ threadsafe Function/WAVE ExtractOneDimDataFromSweep(WAVE config, WAVE sweep, var
 	ASSERT_TS(IsValidSweepAndConfig(sweep, config, configVersion = 0), "Sweep and config are not compatible")
 
 	WAVE/T units = AFH_GetChannelUnits(config)
-	if(IsWaveRefWave(sweep))
+	if(IsWaveRefWave(sweep) || IsTextWave(sweep))
 		ASSERT_TS(index < DimSize(sweep, ROWS), "The index is out of range")
-		WAVE/WAVE sweepRef = sweep
-		Duplicate/FREE sweepRef[index], data
-		if(index < DimSize(units, ROWS))
-			ASSERT_TS(!CmpStr(WaveUnits(data, DATADIMENSION), units[index]), "wave units for data in config wave are different from wave units in channel wave (" + WaveUnits(data, DATADIMENSION) + " and " + units[index] + ")")
+
+		if(IsWaveRefWave(sweep))
+			WAVE/WAVE sweepRef = sweep
+			WAVE      channel  = sweepRef[index]
+		else
+			WAVE channel = ResolveSweepChannel(sweep, index)
 		endif
-	elseif(IsTextWave(sweep))
-		ASSERT_TS(index < DimSize(sweep, ROWS), "The index is out of range")
-		WAVE channel = ResolveSweepChannel(sweep, index)
+
+		if(index < DimSize(units, ROWS))
+			ASSERT_TS(!CmpStr(WaveUnits(channel, DATADIMENSION), units[index]), "wave units for data in config wave are different from wave units in channel wave (" + WaveUnits(channel, DATADIMENSION) + " and " + units[index] + ")")
+		endif
+
 		Duplicate/FREE channel, data
-		if(index < DimSize(units, ROWS))
-			ASSERT_TS(!CmpStr(WaveUnits(data, DATADIMENSION), units[index]), "wave units for data in config wave are different from wave units in channel wave (" + WaveUnits(data, DATADIMENSION) + " and " + units[index] + ")")
-		endif
 	else
 		ASSERT_TS(index < DimSize(sweep, COLS), "The index is out of range")
 		MatrixOP/FREE data = col(sweep, index)
