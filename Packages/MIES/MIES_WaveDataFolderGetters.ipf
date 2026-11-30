@@ -7312,7 +7312,8 @@ End
 /// - First: Start of the search range in ms from the DA data, NaN for #PSQ_CHIRP and #PSQ_TRUE_REST_VM
 /// - PulseEnd: End of the pulse in ms from the DA data for #PSQ_DA_SCALE, NaN for #PSQ_CHIRP and
 ///             #PSQ_TRUE_REST_VM, Inf otherwise
-/// - SearchedUntil: Position in ms up to which the AD data was searched
+/// - SearchedUntil: Position in ms up to which the AD data was searched, for #PSQ_CHIRP the position before a spike
+///                  which was not acquired completely
 /// - NumberOfSpikesFound: Number of spikes found, see GetAnalysisFuncSpikeSearchPositions() for their positions
 Function/WAVE GetAnalysisFuncSpikeSearchState(string device)
 

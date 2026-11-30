@@ -1509,6 +1509,58 @@ static Function PSQ_SearchForSpikesIncrementally(WAVE singleAD, WAVE state, WAVE
 	return numFound
 End
 
+/// @brief Search the AD data for spikes like PA_SpikePositionsForNonVC(), continuing the search of the previous call
+///
+/// A spike starts with a rising level crossing and ends with the next, falling one. If `last` lies between the two, the
+/// spike is not complete yet. The next search then starts right before its rising crossing, so that it finds the spike
+/// once the falling crossing is acquired. Otherwise the next search starts at `last`. The spikes found before are kept,
+/// so that the result is the same as for one search over all data.
+///
+/// @param singleAD  AD data
+/// @param state     spike search state, see GetAnalysisFuncSpikeSearchState()
+/// @param positions spike positions, see GetAnalysisFuncSpikeSearchPositions()
+/// @param headstage headstage
+/// @param first     start of the search range in ms
+/// @param last      end of the search range in ms, at most the last acquired point
+/// @param level     level of the spike search
+///
+/// @returns number of spikes found
+static Function PSQ_SearchForSpikesIncrementallyNonVC(WAVE singleAD, WAVE state, WAVE positions, variable headstage, variable first, variable last, variable level)
+
+	variable start, numFound, numNew, unpairedLevel, index
+
+	numFound = state[headstage][%NumberOfSpikesFound]
+	start    = IsNaN(state[headstage][%SearchedUntil]) ? first : state[headstage][%SearchedUntil]
+
+	// nothing new acquired or too few points, the search would error out
+	if(last <= start || (last - start) < (PSQ_SPIKE_SEARCH_MIN_POINTS * DimDelta(singleAD, ROWS)))
+		return numFound
+	endif
+
+	// the limit of the level crossings per ms of PA_SpikePositionsForNonVC() applies to all data, a chunk must not be
+	// limited, as the crossings beyond the limit would not be searched again
+	Duplicate/FREE/R=(start, last) singleAD, chunk
+	[WAVE newPositions, unpairedLevel] = PA_SpikePositionsAndUnpairedLevelForNonVC(chunk, level, maxNumLevels = DimSize(chunk, ROWS))
+
+	numNew = DimSize(newPositions, ROWS)
+	if(numNew > 0)
+		EnsureLargeEnoughWave(positions, indexShouldExist = numFound + numNew - 1, initialValue = NaN)
+		positions[numFound, numFound + numNew - 1][headstage] = newPositions[p - numFound]
+		numFound                                             += numNew
+	endif
+
+	if(IsNaN(unpairedLevel))
+		state[headstage][%SearchedUntil] = last
+	else
+		index                            = floor((unpairedLevel - DimOffset(singleAD, ROWS)) / DimDelta(singleAD, ROWS))
+		state[headstage][%SearchedUntil] = max(start, IndexToScale(singleAD, index, ROWS))
+	endif
+
+	state[headstage][%NumberOfSpikesFound] = numFound
+
+	return numFound
+End
+
 /// @brief Search the AD channel of the given headstage for spikes from the
 /// pulse onset until the end of the sweep or `searchEnd` if given
 ///
@@ -1653,23 +1705,17 @@ static Function [WAVE spikeDetection, WAVE/Z/D spikePositions, variable numberOf
 		ASSERT(!cmpstr(WaveUnits(singleAD, -1), "mV"), "Unexpected AD Unit")
 
 		if(type == PSQ_CHIRP)
-			// use PA plot logic
-			Duplicate/R=(first, last)/FREE singleAD, chirpChunk
-
 			ASSERT(numberOfSpikesReq == Inf, "Unexpected value of numberOfSpikesReq")
-			WAVE spikePositionsResult = PA_SpikePositionsForNonVC(chirpChunk, level)
-
-			spikeDetection[headstage] = DimSize(spikePositionsResult, ROWS) > 0
-
-			numberOfSpikesFound = DimSize(spikePositionsResult, ROWS)
+			numFound = PSQ_SearchForSpikesIncrementallyNonVC(singleAD, state, positions, headstage, first, last, level)
 		else
-			numFound                  = PSQ_SearchForSpikesIncrementally(singleAD, state, positions, headstage, first, last, level, numberOfSpikesReq)
-			spikeDetection[headstage] = IsFinite(numberOfSpikesReq) ? (numFound >= numberOfSpikesReq) : (numFound > 0)
-
-			Make/FREE/D/N=(numFound) spikePositions = positions[p][headstage]
-
-			numberOfSpikesFound = numFound
+			numFound = PSQ_SearchForSpikesIncrementally(singleAD, state, positions, headstage, first, last, level, numberOfSpikesReq)
 		endif
+
+		spikeDetection[headstage] = IsFinite(numberOfSpikesReq) ? (numFound >= numberOfSpikesReq) : (numFound > 0)
+
+		Make/FREE/D/N=(numFound) spikePositions = positions[p][headstage]
+
+		numberOfSpikesFound = numFound
 	endif
 
 	ASSERT(IsFinite(spikeDetection[headstage]), "Expected finite result")
@@ -7420,7 +7466,7 @@ Function PSQ_Chirp(string device, STRUCT AnalysisFunction_V3 &s)
 		if(fifoTime > chirpStart)
 			level = AFH_GetAnalysisParamNumerical("FailedLevel", s.params)
 
-			[WAVE spikeDetection, WAVE spikePositions, numberOfSpikesFound] = PSQ_SearchForSpikes(device, PSQ_CHIRP, s.scaledDACWave, s.headstage, chirpStart, level, searchEnd = chirpEnd, numberOfSpikesReq = Inf)
+			[WAVE spikeDetection, WAVE spikePositions, numberOfSpikesFound] = PSQ_SearchForSpikes(device, PSQ_CHIRP, s.scaledDACWave, s.headstage, chirpStart, level, searchEnd = min(chirpEnd, PSQ_GetSpikeSearchEndDuringSweep(s)), numberOfSpikesReq = Inf)
 			WaveClear spikeDetection, spikePositions
 
 			if(numberOfSpikesFound > 0)
