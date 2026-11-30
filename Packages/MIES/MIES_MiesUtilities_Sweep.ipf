@@ -105,12 +105,21 @@ End
 
 /// @brief Extract an one dimensional wave from the given sweep/hardware data wave and column
 ///
-/// @param config config wave
-/// @param sweep  sweep wave or hardware data wave from all hardware types
-/// @param index  index into `sweep`, can be queried with #AFH_GetDAQDataColumn
+/// @param config        config wave
+/// @param sweep         sweep wave or hardware data wave from all hardware types
+/// @param index         index into `sweep`, can be queried with #AFH_GetDAQDataColumn
+/// @param dontDuplicate [optional, defaults to false] Return the channel wave of `sweep` itself instead of a free
+///                      copy, for callers which only read the data. Only applies to a `sweep` with one wave per
+///                      channel, the channel of a 2D `sweep` is always extracted into a free wave.
 ///
-/// @returns a reference to a free wave with the single channel data
-threadsafe Function/WAVE ExtractOneDimDataFromSweep(WAVE config, WAVE sweep, variable index)
+/// @returns a reference to a free wave with the single channel data, or to the channel wave with `dontDuplicate`
+threadsafe Function/WAVE ExtractOneDimDataFromSweep(WAVE config, WAVE sweep, variable index, [variable dontDuplicate])
+
+	if(ParamIsDefault(dontDuplicate))
+		dontDuplicate = 0
+	else
+		dontDuplicate = !!dontDuplicate
+	endif
 
 	ASSERT_TS(IsValidSweepAndConfig(sweep, config, configVersion = 0), "Sweep and config are not compatible")
 
@@ -127,6 +136,10 @@ threadsafe Function/WAVE ExtractOneDimDataFromSweep(WAVE config, WAVE sweep, var
 
 		if(index < DimSize(units, ROWS))
 			ASSERT_TS(!CmpStr(WaveUnits(channel, DATADIMENSION), units[index]), "wave units for data in config wave are different from wave units in channel wave (" + WaveUnits(channel, DATADIMENSION) + " and " + units[index] + ")")
+		endif
+
+		if(dontDuplicate)
+			return channel
 		endif
 
 		Duplicate/FREE channel, data
