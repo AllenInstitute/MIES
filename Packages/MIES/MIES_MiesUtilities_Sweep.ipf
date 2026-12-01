@@ -457,12 +457,20 @@ Function LeftOverSweepTime(string device, variable fifoPos)
 		case HARDWARE_ITC_DAC:
 			// nothing to do
 			break
-		case HARDWARE_NI_DAC: // fallthrough
-		case HARDWARE_SUTTER_DAC:
+		case HARDWARE_NI_DAC:
 			// we need to use one of the channel waves
 			WAVE/WAVE ref         = DAQDataWave
 			WAVE      DAQDataWave = ref[0]
 			break
+		case HARDWARE_SUTTER_DAC:
+			// AD and DA are not sampled synchronously, so compare the end of the DA data with the time of
+			// the acquired AD data, both scaled in seconds
+			NVAR      ADChannelToMonitor = $GetADChannelToMonitor(device)
+			WAVE/WAVE ref                = DAQDataWave
+			WAVE      DAWave             = ref[0]
+			WAVE      ADWave             = ref[ADChannelToMonitor]
+
+			return max(0, IndexToScale(DAWave, stopCollectionPoint, ROWS) - IndexToScale(ADWave, fifoPos, ROWS))
 		default:
 			FATAL_ERROR("Invalid hardware type")
 	endswitch
