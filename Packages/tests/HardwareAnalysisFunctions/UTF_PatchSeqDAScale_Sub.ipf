@@ -946,7 +946,9 @@ static Function PS_DS_Sub5([string str])
 	wv[][][3] = 1
 End
 
-static Function PS_DS_Sub5_REENTRY([string str])
+/// @param onlyTargetVFails 1 if only the target voltage test of the pre pulse baseline fails (PS_DS_Sub5a),
+///                         0 if all its tests fail (PS_DS_Sub5)
+static Function PS_DS_Sub5_Checks(string str, variable onlyTargetVFails)
 
 	variable sweepNo, numEntries
 
@@ -987,22 +989,28 @@ static Function PS_DS_Sub5_REENTRY([string str])
 	CHECK_EQUAL_WAVES(baselineChunkPassed, {0, 0, 0, 0, 0}, mode = WAVE_DATA)
 
 	WAVE/Z baselineRMSShortPassed = GetLBNEntries_IGNORE(str, sweepNo, PSQ_FMT_LBN_RMS_SHORT_PASS, chunk = 0)
-	CHECK_WAVE(baselineRMSShortPassed, NUMERIC_WAVE)
+	WAVE/Z baselineRMSLongPassed  = GetLBNEntries_IGNORE(str, sweepNo, PSQ_FMT_LBN_RMS_LONG_PASS, chunk = 0)
+	WAVE/Z baselineTargetVPassed  = GetLBNEntries_IGNORE(str, sweepNo, PSQ_FMT_LBN_TARGETV_PASS, chunk = 0)
+	WAVE/Z baselineRMSShort       = GetLBNEntries_IGNORE(str, sweepNo, PSQ_FMT_LBN_RMS_SHORT, chunk = 0)
+	WAVE/Z baselineRMSLong        = GetLBNEntries_IGNORE(str, sweepNo, PSQ_FMT_LBN_RMS_LONG, chunk = 0)
+	WAVE/Z targetV                = GetLBNEntries_IGNORE(str, sweepNo, PSQ_FMT_LBN_TARGETV, chunk = 0)
 
-	WAVE/Z baselineRMSLongPassed = GetLBNEntries_IGNORE(str, sweepNo, PSQ_FMT_LBN_RMS_LONG_PASS, chunk = 0)
-	CHECK_WAVE(baselineRMSLongPassed, NULL_WAVE)
-
-	WAVE/Z baselineTargetVPassed = GetLBNEntries_IGNORE(str, sweepNo, PSQ_FMT_LBN_TARGETV_PASS, chunk = 0)
-	CHECK_WAVE(baselineTargetVPassed, NULL_WAVE)
-
-	WAVE/Z baselineRMSShort = GetLBNEntries_IGNORE(str, sweepNo, PSQ_FMT_LBN_RMS_SHORT, chunk = 0)
 	CHECK_WAVE(baselineRMSShort, NUMERIC_WAVE)
 
-	WAVE/Z baselineRMSLong = GetLBNEntries_IGNORE(str, sweepNo, PSQ_FMT_LBN_RMS_LONG, chunk = 0)
-	CHECK_WAVE(baselineRMSLong, NULL_WAVE)
-
-	WAVE/Z targetV = GetLBNEntries_IGNORE(str, sweepNo, PSQ_FMT_LBN_TARGETV, chunk = 0)
-	CHECK_WAVE(targetV, NULL_WAVE)
+	if(onlyTargetVFails)
+		CHECK_EQUAL_WAVES(baselineRMSShortPassed, {1, 1, 1, 1, 1}, mode = WAVE_DATA)
+		CHECK_EQUAL_WAVES(baselineRMSLongPassed, {1, 1, 1, 1, 1}, mode = WAVE_DATA)
+		CHECK_EQUAL_WAVES(baselineTargetVPassed, {0, 0, 0, 0, 0}, mode = WAVE_DATA)
+		CHECK_WAVE(baselineRMSLong, NUMERIC_WAVE)
+		CHECK_WAVE(targetV, NUMERIC_WAVE)
+	else
+		// the failing RMS short test stops the evaluation of the chunk
+		CHECK_WAVE(baselineRMSShortPassed, NUMERIC_WAVE)
+		CHECK_WAVE(baselineRMSLongPassed, NULL_WAVE)
+		CHECK_WAVE(baselineTargetVPassed, NULL_WAVE)
+		CHECK_WAVE(baselineRMSLong, NULL_WAVE)
+		CHECK_WAVE(targetV, NULL_WAVE)
+	endif
 
 	WAVE/Z baselineLeakCurPassed = GetLBNEntries_IGNORE(str, sweepNo, PSQ_FMT_LBN_LEAKCUR_PASS, chunk = 0)
 	CHECK_WAVE(baselineLeakCurPassed, NULL_WAVE)
@@ -1085,12 +1093,14 @@ static Function PS_DS_Sub5_REENTRY([string str])
 	CheckPSQChunkTimes(str, {20, 520})
 End
 
+static Function PS_DS_Sub5_REENTRY([string str])
+
+	PS_DS_Sub5_Checks(str, 0)
+End
+
 static Function PS_DS_Sub5a_preAcq(string device)
 
-	Make/FREE asyncChannels = {2, 3}
-	AFH_AddAnalysisParameter("PSQ_DaScale_Sub_DA_0", "AsyncQCChannels", wv = asyncChannels)
-
-	SetAsyncChannelProperties(device, asyncChannels, -1e6, +1e6)
+	PS_DS_Sub5_preAcq(device)
 End
 
 // UTF_TD_GENERATOR DataGenerators#DeviceNameGeneratorMD1
@@ -1110,141 +1120,7 @@ End
 
 static Function PS_DS_Sub5a_REENTRY([string str])
 
-	variable sweepNo, numEntries
-
-	sweepNo = 4
-
-	WAVE numericalValues = GetLBNumericalValues(str)
-
-	WAVE/Z setPassed = GetLBNEntries_IGNORE(str, sweepNo, PSQ_FMT_LBN_SET_PASS)
-	CHECK_EQUAL_WAVES(setPassed, {0}, mode = WAVE_DATA)
-
-	WAVE/Z sweepPassed = GetLBNEntries_IGNORE(str, sweepNo, PSQ_FMT_LBN_SWEEP_PASS)
-	CHECK_EQUAL_WAVES(sweepPassed, {0, 0, 0, 0, 0}, mode = WAVE_DATA)
-
-	WAVE/Z samplingPassed = GetLBNEntries_IGNORE(str, sweepNo, PSQ_FMT_LBN_SAMPLING_PASS)
-	CHECK_EQUAL_WAVES(samplingPassed, {1, 1, 1, 1, 1}, mode = WAVE_DATA)
-
-	WAVE/Z asyncPassed = GetLBNEntries_IGNORE(str, sweepNo, PSQ_FMT_LBN_ASYNC_PASS)
-	CHECK_EQUAL_WAVES(asyncPassed, {1, 1, 1, 1, 1}, mode = WAVE_DATA)
-
-	// BEGIN baseline QC
-
-	WAVE/Z baselineQCPassed = GetLBNEntries_IGNORE(str, sweepNo, PSQ_FMT_LBN_BL_QC_PASS)
-	CHECK_EQUAL_WAVES(sweepPassed, baselineQCPassed)
-
-	WAVE/Z baselineShortThreshold = GetLBNEntries_IGNORE(str, sweepNo, PSQ_FMT_LBN_RMS_SHORT_THRESHOLD)
-	CHECK_EQUAL_WAVES(baselineShortThreshold, {PSQ_RMS_SHORT_THRESHOLD * 1e-3}, mode = WAVE_DATA, tol = 1e-6)
-
-	WAVE/Z baselineLongThreshold = GetLBNEntries_IGNORE(str, sweepNo, PSQ_FMT_LBN_RMS_LONG_THRESHOLD)
-	CHECK_EQUAL_WAVES(baselineLongThreshold, {PSQ_RMS_LONG_THRESHOLD * 1e-3}, mode = WAVE_DATA, tol = 1e-6)
-
-	WAVE/Z baselineTargetVThreshold = GetLBNEntries_IGNORE(str, sweepNo, PSQ_FMT_LBN_TARGETV_THRESHOLD)
-	CHECK_EQUAL_WAVES(baselineTargetVThreshold, {PSQ_TARGETV_THRESHOLD * 1e-3}, mode = WAVE_DATA, tol = 1e-6)
-
-	// we only test-override chunk passed, so for the others we can just check if they exist or not
-
-	// chunk 0
-	WAVE/Z baselineChunkPassed = GetLBNEntries_IGNORE(str, sweepNo, PSQ_FMT_LBN_CHUNK_PASS, chunk = 0)
-	CHECK_EQUAL_WAVES(baselineChunkPassed, {0, 0, 0, 0, 0}, mode = WAVE_DATA)
-
-	WAVE/Z baselineRMSShortPassed = GetLBNEntries_IGNORE(str, sweepNo, PSQ_FMT_LBN_RMS_SHORT_PASS, chunk = 0)
-	CHECK_EQUAL_WAVES(baselineRMSShortPassed, {1, 1, 1, 1, 1}, mode = WAVE_DATA)
-
-	WAVE/Z baselineRMSLongPassed = GetLBNEntries_IGNORE(str, sweepNo, PSQ_FMT_LBN_RMS_LONG_PASS, chunk = 0)
-	CHECK_EQUAL_WAVES(baselineRMSLongPassed, {1, 1, 1, 1, 1}, mode = WAVE_DATA)
-
-	WAVE/Z baselineTargetVPassed = GetLBNEntries_IGNORE(str, sweepNo, PSQ_FMT_LBN_TARGETV_PASS, chunk = 0)
-	CHECK_EQUAL_WAVES(baselineTargetVPassed, {0, 0, 0, 0, 0}, mode = WAVE_DATA)
-
-	WAVE/Z baselineRMSShort = GetLBNEntries_IGNORE(str, sweepNo, PSQ_FMT_LBN_RMS_SHORT, chunk = 0)
-	CHECK_WAVE(baselineRMSShort, NUMERIC_WAVE)
-
-	WAVE/Z baselineRMSLong = GetLBNEntries_IGNORE(str, sweepNo, PSQ_FMT_LBN_RMS_LONG, chunk = 0)
-	CHECK_WAVE(baselineRMSLong, NUMERIC_WAVE)
-
-	WAVE/Z targetV = GetLBNEntries_IGNORE(str, sweepNo, PSQ_FMT_LBN_TARGETV, chunk = 0)
-	CHECK_WAVE(targetV, NUMERIC_WAVE)
-
-	WAVE/Z baselineLeakCurPassed = GetLBNEntries_IGNORE(str, sweepNo, PSQ_FMT_LBN_LEAKCUR_PASS, chunk = 0)
-	CHECK_WAVE(baselineLeakCurPassed, NULL_WAVE)
-
-	WAVE/Z leakCur = GetLBNEntries_IGNORE(str, sweepNo, PSQ_FMT_LBN_LEAKCUR, chunk = 0)
-	CHECK_WAVE(leakCur, NULL_WAVE)
-
-	// chunk 1 does not exist due to early abort
-	WAVE/Z baselineChunkPassed = GetLBNEntries_IGNORE(str, sweepNo, PSQ_FMT_LBN_CHUNK_PASS, chunk = 1)
-	CHECK_WAVE(baselineChunkPassed, NULL_WAVE)
-
-	WAVE/Z baselineRMSShortPassed = GetLBNEntries_IGNORE(str, sweepNo, PSQ_FMT_LBN_RMS_SHORT_PASS, chunk = 1)
-	CHECK_WAVE(baselineRMSShortPassed, NULL_WAVE)
-
-	WAVE/Z baselineRMSLongPassed = GetLBNEntries_IGNORE(str, sweepNo, PSQ_FMT_LBN_RMS_LONG_PASS, chunk = 1)
-	CHECK_WAVE(baselineRMSLongPassed, NULL_WAVE)
-
-	WAVE/Z baselineTargetVPassed = GetLBNEntries_IGNORE(str, sweepNo, PSQ_FMT_LBN_TARGETV_PASS, chunk = 1)
-	CHECK_WAVE(baselineTargetVPassed, NULL_WAVE)
-
-	WAVE/Z baselineRMSShort = GetLBNEntries_IGNORE(str, sweepNo, PSQ_FMT_LBN_RMS_SHORT, chunk = 1)
-	CHECK_WAVE(baselineRMSShort, NULL_WAVE)
-
-	WAVE/Z baselineRMSLong = GetLBNEntries_IGNORE(str, sweepNo, PSQ_FMT_LBN_RMS_LONG, chunk = 1)
-	CHECK_WAVE(baselineRMSLong, NULL_WAVE)
-
-	WAVE/Z targetV = GetLBNEntries_IGNORE(str, sweepNo, PSQ_FMT_LBN_TARGETV, chunk = 1)
-	CHECK_WAVE(targetV, NULL_WAVE)
-
-	WAVE/Z baselineLeakCurPassed = GetLBNEntries_IGNORE(str, sweepNo, PSQ_FMT_LBN_LEAKCUR_PASS, chunk = 1)
-	CHECK_WAVE(baselineLeakCurPassed, NULL_WAVE)
-
-	WAVE/Z leakCur = GetLBNEntries_IGNORE(str, sweepNo, PSQ_FMT_LBN_LEAKCUR, chunk = 1)
-	CHECK_WAVE(leakCur, NULL_WAVE)
-
-	// END baseline QC
-
-	WAVE/Z spikeDetection = GetLBNEntries_IGNORE(str, sweepNo, PSQ_FMT_LBN_SPIKE_DETECT)
-	CHECK_WAVE(spikeDetection, NULL_WAVE)
-
-	WAVE/Z spikeCount = GetLBNEntries_IGNORE(str, sweepNo, PSQ_FMT_LBN_SPIKE_COUNT)
-	CHECK_WAVE(spikeCount, NULL_WAVE)
-
-	WAVE/Z pulseDuration = GetLBNEntries_IGNORE(str, sweepNo, PSQ_FMT_LBN_PULSE_DUR)
-	CHECK_EQUAL_WAVES(pulseDuration, {1000, 1000, 1000, 1000, 1000}, mode = WAVE_DATA, tol = 1e-3)
-
-	WAVE/Z fISlope = GetLBNEntries_IGNORE(str, sweepNo, PSQ_FMT_LBN_DA_fI_SLOPE)
-	CHECK_WAVE(fISlope, NULL_WAVE)
-
-	WAVE/Z fISlopeReached = GetLBNEntries_IGNORE(str, sweepNo, PSQ_FMT_LBN_DA_fI_SLOPE_REACHED_PASS)
-	CHECK_EQUAL_WAVES(fISlopeReached, {0, 0, 0, 0, 0}, mode = WAVE_DATA)
-
-	WAVE/Z/T opMode = GetLBNEntries_IGNORE(str, sweepNo, PSQ_FMT_LBN_DA_OPMODE)
-	CHECK_EQUAL_TEXTWAVES(opMode, {PSQ_DS_SUB, PSQ_DS_SUB, PSQ_DS_SUB, PSQ_DS_SUB, PSQ_DS_SUB}, mode = WAVE_DATA)
-
-	WAVE/Z deltaI = GetLBNEntries_IGNORE(str, sweepNo, LBN_DELTA_I)
-	CHECK_WAVE(deltaI, NULL_WAVE)
-
-	WAVE/Z deltaV = GetLBNEntries_IGNORE(str, sweepNo, LBN_DELTA_V)
-	CHECK_WAVE(deltaV, NULL_WAVE)
-
-	WAVE/Z resistance = GetLBNEntries_IGNORE(str, sweepNo, LBN_RESISTANCE_FIT)
-	CHECK_WAVE(resistance, NULL_WAVE)
-
-	WAVE/Z resistanceErr = GetLBNEntries_IGNORE(str, sweepNo, LBN_RESISTANCE_FIT_ERR)
-	CHECK_WAVE(resistanceErr, NULL_WAVE)
-
-	numEntries = DimSize(sweepPassed, ROWS)
-	WAVE/Z stimScale = GetLBNEntries_IGNORE(str, sweepNo, STIMSET_SCALE_FACTOR_KEY)
-	Make/FREE/D/N=(numEntries) stimScaleRef = -30
-
-	CHECK_EQUAL_WAVES(stimScale, stimScaleRef, mode = WAVE_DATA, tol = 1e-14)
-
-	CHECK_EQUAL_VAR(MIES_PSQ#PSQ_GetLastPassingDAScale(str, PSQ_TEST_HEADSTAGE, PSQ_DS_SUB), -1)
-
-	WAVE/Z oorDAScale = GetLBNEntries_IGNORE(str, sweepNo, PSQ_FMT_LBN_DASCALE_OOR)
-	CHECK_EQUAL_WAVES(oorDAScale, {0, 0, 0, 0, NaN}, mode = WAVE_DATA)
-
-	CommonAnalysisFunctionChecks(str, sweepNo, setPassed)
-	CheckPSQChunkTimes(str, {20, 520})
+	PS_DS_Sub5_Checks(str, 1)
 End
 
 static Function PS_DS_Sub6_preAcq(string device)
