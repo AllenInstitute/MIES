@@ -235,6 +235,10 @@ End
 // Caller needs to release json
 static Function GetJSON(STRUCT MultiExperimentProcessPrefs &prefs)
 
+	string file = prefs.settingsFile
+
+	ASSERT(FileExists(file), "prefs.settingsFile must exist")
+
 	return JSON_Load(prefs.settingsFile)
 End
 
