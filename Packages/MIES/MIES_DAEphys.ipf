@@ -4097,6 +4097,10 @@ static Function DAP_AddUserComment(string device)
 		return NaN
 	endif
 
+	if(!ControlExists(device, "SetVar_DataAcq_Comment"))
+		return NaN
+	endif
+
 	comment = GetSetVariableString(device, "SetVar_DataAcq_Comment")
 
 	if(isEmpty(comment))
