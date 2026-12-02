@@ -471,6 +471,9 @@ static Function NextFile(STRUCT MultiExperimentProcessPrefs &prefs)
 		prefs.processRunning = 0 // Flag process is finished.
 		Execute/P "NEWEXPERIMENT " // Post command to close this experiment.
 		print "Multi-experiment process is finished."
+	elseif(!HasEnoughDiskspaceFree(GetFolder(prefs.settingsFile), MINIMUM_FREE_DISK_SPACE))
+		prefs.processRunning = 0
+		print "Not enough free diskspace, make more space and call ContinuePreviousRun() to start over again."
 	else
 		// Load the next experiment in the designated folder, if any.
 		PostLoadNextExperiment(nextExperimentFullPath) // Post operation queue commands to load next experiment
