@@ -265,9 +265,14 @@ static Function PostLoadNextExperiment(string nextExperimentFullPath)
 	Execute/Q cmd
 End
 
+#ifdef MIES_PXP_NWB_CONVERSION_SKIP_SAVING
+
 // This is the hook function that Igor calls whenever a file is opened. We use it to
 // detect the opening of an experiment and to call our ProcessCurrentExperiment function.
 static Function AfterFileOpenHook(variable refNum, string file, string pathName, string type, string creator, variable kind)
+
+	string   message
+	variable error
 
 	STRUCT MultiExperimentProcessPrefs prefs
 
@@ -281,12 +286,30 @@ static Function AfterFileOpenHook(variable refNum, string file, string pathName,
 		return 0 // This is not a packed experiment file
 	endif
 
-	ProcessCurrentExperiment(prefs)
+	AssertOnAndClearRTError()
+	try
+		ProcessCurrentExperiment(prefs); AbortOnRTE
+	catch
+		message = GetRTErrMessage()
+		error   = ClearRTError()
+
+		if(error >= 0)
+			printf "Encountered lingering RTE of %d (message: %s) after executing ProcessCurrentExperiment(...).\r", error, message
+		else
+			printf "Encountered Abort with V_AbortCode: %d\r", V_AbortCode
+		endif
+
+		prefs.processRunning = 0
+		SavePackagePrefs(prefs)
+		return 0
+	endtry
 
 	NextFile(prefs)
 
 	return 0 // Tell Igor to handle file in default fashion.
 End
+
+#endif // MIES_PXP_NWB_CONVERSION_SKIP_SAVING
 
 Function CreateEmptyFiles()
 
