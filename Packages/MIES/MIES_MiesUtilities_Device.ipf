@@ -79,7 +79,11 @@ static Function DeviceHasUserComments(string device)
 	userComment = ROStr(GetUserComment(device))
 
 	if(WindowExists(device))
-		userCommentDraft = GetSetVariableString(device, "SetVar_DataAcq_Comment")
+		if(ControlExists(device, "SetVar_DataAcq_Comment"))
+			userCommentDraft = GetSetVariableString(device, "SetVar_DataAcq_Comment")
+		else
+			userCommentDraft = ""
+		endif
 
 		commentNotebook = DAP_GetCommentNotebook(device)
 		if(WindowExists(commentNotebook))
