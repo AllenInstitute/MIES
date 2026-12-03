@@ -467,8 +467,11 @@ Function/WAVE UpgradeWaveLocationAndGetIt(STRUCT WaveLocationMod &p)
 		elseif(WaveRefsEqual(src, dest))
 			// nothing to rename/move
 			return dest
+		elseif(!HasOneValidEntry(src))
+			// src is present but empty, ignore it
+			return dest
 		else
-			// both waves exists but are *not* equal
+			// both waves exist, are *not* equal and src is not empty
 			printf "WARNING! The wave %s was supposed to be renamed/moved but the old wave still exists\r", p.name
 			printf "Returning dest wave and ignoring src\r"
 			return dest
