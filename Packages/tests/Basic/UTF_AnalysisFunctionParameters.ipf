@@ -921,7 +921,7 @@ static Function GenerateAnalysisFunctionTable()
 	// if this test fails and the CRC changes
 	// commit the file `Packages/MIES/analysis_function_parameters.itx`
 	// and check that the changes therein are intentional
-	CHECK_EQUAL_VAR(WaveCRC(0, output, 0), 3990168544)
+	CHECK_EQUAL_VAR(WaveCRC(0, output, 0), 1052043375)
 	StoreWaveOnDisk(output, "analysis_function_parameters")
 End
 
@@ -1033,6 +1033,47 @@ static Function GAP_Works()
 	// empty return without type
 	result = AFH_GetAnalysisParameter("I_DONT_EXIST", params)
 	CHECK_EMPTY_STR(result)
+End
+
+/// @}
+
+/// PSQ_CheckParamCommon with AutobiasTargetV and AutobiasTargetVAtSetEnd
+/// @{
+
+static Function/S CheckAutobiasTargetV_IGNORE(string name, variable var)
+
+	string params = ""
+
+	STRUCT CheckParametersStruct s
+
+	AFH_AddAnalysisParameterToParams(params, name, var = var)
+	s.params = params
+
+	return PSQ_Chirp_CheckParam(name, s)
+End
+
+// UTF_TD_GENERATOR DataGenerators#InvalidAutobiasTargetV
+static Function AutobiasTargetVRejectsInvalidValues([variable var])
+
+	string str
+
+	str = CheckAutobiasTargetV_IGNORE("AutobiasTargetV", var)
+	CHECK_PROPER_STR(str)
+
+	str = CheckAutobiasTargetV_IGNORE("AutobiasTargetVAtSetEnd", var)
+	CHECK_PROPER_STR(str)
+End
+
+// UTF_TD_GENERATOR DataGenerators#ValidAutobiasTargetV
+static Function AutobiasTargetVAcceptsValidValues([variable var])
+
+	string str
+
+	str = CheckAutobiasTargetV_IGNORE("AutobiasTargetV", var)
+	CHECK_NULL_STR(str)
+
+	str = CheckAutobiasTargetV_IGNORE("AutobiasTargetVAtSetEnd", var)
+	CHECK_NULL_STR(str)
 End
 
 /// @}

@@ -2626,3 +2626,17 @@ static Function/WAVE OnOff()
 
 	return wv
 End
+
+static Function/WAVE InvalidAutobiasTargetV()
+
+	Make/FREE/D wv = {0, -100, 100, NaN, Inf, -Inf}
+
+	return wv
+End
+
+static Function/WAVE ValidAutobiasTargetV()
+
+	Make/FREE/D wv = {-99, -70, 20, 99}
+
+	return wv
+End
