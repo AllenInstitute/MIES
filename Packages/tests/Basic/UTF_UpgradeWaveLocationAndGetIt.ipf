@@ -312,7 +312,7 @@ Function return_dest_if_both_keep_src()
 	CHECK_WAVE(wv, NUMERIC_WAVE)
 	CHECK(WaveRefsEqual(wv, dest))
 
-	WAVE/SDFR=p.dfr src = $name
+	WAVE/SDFR=p.dfr src = $p.name
 	// src still exists
 	CHECK_WAVE(src, NUMERIC_WAVE)
 
