@@ -290,7 +290,8 @@ Function return_dest_if_both_keep_src()
 	STRUCT WaveLocationMod p
 
 	string folder, newFolder
-	string name, newName
+	string name, newName, history
+	variable ref
 
 	folder = "srcf"
 	p.dfr  = srcf
@@ -308,9 +309,14 @@ Function return_dest_if_both_keep_src()
 	DFREF           tmpDFR = p.newDFR
 	Duplicate src, tmpDFR:$(p.newName)/WAVE=dest
 
+	ref = CaptureHistoryStart()
+
 	WAVE/Z wv = UpgradeWaveLocationAndGetIt(p)
 	CHECK_WAVE(wv, NUMERIC_WAVE)
 	CHECK(WaveRefsEqual(wv, dest))
+
+	history = CaptureHistory(ref, 1)
+	CHECK_EQUAL_STR(history, "WARNING! The wave srcw was supposed to be renamed/moved but the old wave still exists\rReturning dest wave and ignoring src\r")
 
 	WAVE/SDFR=p.dfr src = $p.name
 	// src still exists
