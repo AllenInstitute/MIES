@@ -682,6 +682,22 @@ Function/S GetRepurposedSweepTime(string device)
 	return GetNVARAsString(GetDevicePath(device), "additionalITI", initialValue = 0)
 End
 
+/// @brief Return the absolute path to the global variable with the return value of the mid sweep
+///        analysis function which stopped the sweep, NaN if none did, see AFM_CallAnalysisFunctions()
+Function/S GetMidSweepAnalysisFunctionResult(string device)
+
+	return GetNVARAsString(GetDevicePath(device), "midSweepAnaFuncResult", initialValue = NaN)
+End
+
+/// @brief Return the absolute path to the global variable with the earliest time, in seconds
+///        of RelativeNowHighPrec(), at which autobias may end the current ITI
+///
+/// NaN if autobias can not end the current ITI, see RA_EvaluateAutobiasForEarlyITIEnd().
+Function/S GetAutobiasEarlyITIEarliestEnd(string device)
+
+	return GetNVARAsString(GetDevicePath(device), "autobiasEarlyITIEarliestEnd", initialValue = NaN)
+End
+
 /// @brief Return the list of functions to be executed after ITI in repeated acquisition
 Function/S GetRepeatedAcquisitionFuncList()
 
