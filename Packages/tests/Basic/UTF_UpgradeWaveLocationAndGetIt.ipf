@@ -290,7 +290,8 @@ Function return_dest_if_both_keep_src()
 	STRUCT WaveLocationMod p
 
 	string folder, newFolder
-	string name, newName
+	string name, newName, history
+	variable ref
 
 	folder = "srcf"
 	p.dfr  = srcf
@@ -308,11 +309,16 @@ Function return_dest_if_both_keep_src()
 	DFREF           tmpDFR = p.newDFR
 	Duplicate src, tmpDFR:$(p.newName)/WAVE=dest
 
+	ref = CaptureHistoryStart()
+
 	WAVE/Z wv = UpgradeWaveLocationAndGetIt(p)
 	CHECK_WAVE(wv, NUMERIC_WAVE)
 	CHECK(WaveRefsEqual(wv, dest))
 
-	WAVE/SDFR=p.dfr src = $name
+	history = CaptureHistory(ref, 1)
+	CHECK_EQUAL_STR(history, "WARNING! The wave srcw was supposed to be renamed/moved but the old wave still exists\rReturning dest wave and ignoring src\r")
+
+	WAVE/SDFR=p.dfr src = $p.name
 	// src still exists
 	CHECK_WAVE(src, NUMERIC_WAVE)
 
@@ -323,6 +329,22 @@ Function return_dest_if_both_keep_src()
 	CHECK_EQUAL_VAR(wv[0], 12345)
 
 	CHECK(DataFolderExistsDFR(p.dfr))
+
+	// but in case src is empty we just return dest
+	src = NaN
+
+	ref = CaptureHistoryStart()
+
+	WAVE/Z wv = UpgradeWaveLocationAndGetIt(p)
+	CHECK_WAVE(wv, NUMERIC_WAVE)
+	CHECK(WaveRefsEqual(wv, dest))
+
+	history = CaptureHistory(ref, 1)
+	CHECK_EMPTY_STR(history)
+
+	WAVE/SDFR=p.dfr src = $p.name
+	// but we did not touch src
+	CHECK_WAVE(src, NUMERIC_WAVE)
 End
 
 Function fails_on_liberal_wavename()

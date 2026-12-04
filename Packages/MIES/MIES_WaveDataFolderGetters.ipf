@@ -467,8 +467,11 @@ Function/WAVE UpgradeWaveLocationAndGetIt(STRUCT WaveLocationMod &p)
 		elseif(WaveRefsEqual(src, dest))
 			// nothing to rename/move
 			return dest
+		elseif(!HasOneValidEntry(src))
+			// src is present but empty, ignore it
+			return dest
 		else
-			// both waves exists but are *not* equal
+			// both waves exist, are *not* equal and src is not empty
 			printf "WARNING! The wave %s was supposed to be renamed/moved but the old wave still exists\r", p.name
 			printf "Returning dest wave and ignoring src\r"
 			return dest
@@ -6554,10 +6557,16 @@ threadsafe Function/WAVE GetCacheKeyHashMap()
 
 	if(ExistsWithCorrectLayoutVersion(wv, HM_HASHMAP_WAVE_VERSION))
 		return wv
-	elseif(WaveExists(wv))
-		WAVE wv_new = HM_Upgrade(wv)
+	endif
 
-		return MoveWaveWithOverwrite(wv, wv_new)
+	if(WaveExists(wv))
+		WAVE/Z wv_new = HM_Upgrade(wv)
+
+		if(WaveExists(wv_new))
+			return MoveWaveWithOverwrite(wv, wv_new)
+		endif
+
+		KillOrMoveToTrash(wv = wv)
 	endif
 
 	WAVE/Z/T/SDFR=dfr keys
@@ -9302,10 +9311,16 @@ threadsafe Function/WAVE GetLogbookKeyHashmap(WAVE values)
 
 	if(ExistsWithCorrectLayoutVersion(hashmap, HM_HASHMAP_WAVE_VERSION))
 		return hashmap
-	elseif(WaveExists(hashmap))
+	endif
+
+	if(WaveExists(hashmap))
 		WAVE hashmap_new = HM_Upgrade(hashmap)
 
-		return MoveWaveWithOverwrite(hashmap, hashmap_new)
+		if(WaveExists(hashmap_new))
+			return MoveWaveWithOverwrite(hashmap, hashmap_new)
+		endif
+
+		KillOrMoveToTrash(wv = hashmap)
 	endif
 
 	Duplicate/FREE/RMD=[FindDimLabel(keys, ROWS, "Parameter")][] keys, onlyNames
