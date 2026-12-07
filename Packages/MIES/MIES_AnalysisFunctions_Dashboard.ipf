@@ -1359,6 +1359,12 @@ static Function AD_SelectResult(string win)
 
 	bspPanel = BSP_GetPanel(win)
 
+	if(!OVS_IsActive(win))
+		// reenable OVS which was disabled via BSP_DisableOVSDuringDashboardForSweepSelection
+		PGC_SetAndActivateControl(bspPanel, "check_BrowserSettings_OVS", val = CHECKBOX_SELECTED)
+		DisableControl(bspPanel, "check_BrowserSettings_OVS")
+	endif
+
 	DFREF dfr = BSP_GetFolder(win, MIES_BSP_PANEL_FOLDER)
 
 	WAVE selWave = GetAnaFuncDashboardselWave(dfr)
