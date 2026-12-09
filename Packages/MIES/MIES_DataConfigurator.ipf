@@ -73,6 +73,8 @@ Function DC_Configure(string device, variable dataAcqOrTP, [variable multiDevice
 	EP_ClearEpochs(device)
 
 	if(dataAcqOrTP == DATA_ACQUISITION_MODE)
+		RA_ResetEarlyITIEnd(device)
+
 		if(AFM_CallAnalysisFunctions(device, PRE_SET_EVENT))
 			Abort
 		endif
