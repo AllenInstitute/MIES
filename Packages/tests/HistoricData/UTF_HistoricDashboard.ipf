@@ -122,11 +122,12 @@ Function TestDashboardDependentControlHandling()
 	CHECK_EQUAL_VAR(GetCheckBoxState(bsPanel, "check_BrowserSettings_OVS"), CHECKBOX_UNSELECTED)
 	CHECK_EQUAL_VAR(IsControlDisabled(bsPanel, "check_BrowserSettings_OVS"), 0)
 
-	// so does previous sweep
 	PGC_SetAndActivateControl(bsPanel, "check_BrowserSettings_DS", val = CHECKBOX_SELECTED)
+
+	// previous sweep does turn off OVS
+	CHECK_EQUAL_VAR(GetCheckBoxState(bsPanel, "check_BrowserSettings_DS"), CHECKBOX_SELECTED)
 	PGC_SetAndActivateControl(scPanel, "button_SweepControl_PrevSweep")
 
-	CHECK_EQUAL_VAR(GetCheckBoxState(bsPanel, "check_BrowserSettings_DS"), CHECKBOX_UNSELECTED)
 	CHECK_EQUAL_VAR(GetCheckBoxState(bsPanel, "check_BrowserSettings_OVS"), CHECKBOX_UNSELECTED)
 	CHECK_EQUAL_VAR(IsControlDisabled(bsPanel, "check_BrowserSettings_OVS"), 0)
 
@@ -134,7 +135,7 @@ Function TestDashboardDependentControlHandling()
 	PGC_SetAndActivateControl(bsPanel, "check_BrowserSettings_DS", val = CHECKBOX_SELECTED)
 	PGC_SetAndActivateControl(scPanel, "button_SweepControl_NextSweep")
 
-	CHECK_EQUAL_VAR(GetCheckBoxState(bsPanel, "check_BrowserSettings_DS"), CHECKBOX_UNSELECTED)
+	CHECK_EQUAL_VAR(GetCheckBoxState(bsPanel, "check_BrowserSettings_DS"), CHECKBOX_SELECTED)
 	CHECK_EQUAL_VAR(GetCheckBoxState(bsPanel, "check_BrowserSettings_OVS"), CHECKBOX_UNSELECTED)
 	CHECK_EQUAL_VAR(IsControlDisabled(bsPanel, "check_BrowserSettings_OVS"), 0)
 End

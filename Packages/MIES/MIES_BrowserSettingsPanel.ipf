@@ -1471,6 +1471,24 @@ Function [variable first, variable last] BSP_FirstAndLastSweepAcquired(string wi
 	return [0, DimSize(sweeps, ROWS) - 1]
 End
 
+Function BSP_DisableOVSDuringDashboardForSweepSelection(string browser)
+
+	string bsPanel
+
+	bsPanel = BSP_GetPanel(browser)
+
+	if(GetCheckBoxState(bsPanel, "check_BrowserSettings_DS") == CHECKBOX_UNSELECTED)
+		return NaN
+	endif
+
+	// clear sweep selection in the dashboard
+	PGC_SetAndActivateControl(bsPanel, "list_dashboard", val = LISTBOX_CLEAR_SELECTION, eventCode = EVENT_LISTBOXACTION_CELL_SELECTION)
+
+	// and disable OVS
+	EnableControl(bsPanel, "check_BrowserSettings_OVS")
+	PGC_SetAndActivateControl(bsPanel, "check_BrowserSettings_OVS", val = CHECKBOX_UNSELECTED)
+End
+
 Function BSP_ButtonProc_ChangeSweep(STRUCT WMButtonAction &ba) : ButtonControl
 
 	string graph, scPanel, bsPanel
@@ -1488,7 +1506,7 @@ Function BSP_ButtonProc_ChangeSweep(STRUCT WMButtonAction &ba) : ButtonControl
 			scPanel = BSP_GetSweepControlsPanel(graph)
 			bsPanel = BSP_GetPanel(graph)
 
-			PGC_SetAndActivateControl(bsPanel, "check_BrowserSettings_DS", val = CHECKBOX_UNSELECTED)
+			BSP_DisableOVSDuringDashboardForSweepSelection(graph)
 
 			overlaySweeps = OVS_IsActive(graph)
 

@@ -640,7 +640,7 @@ Function SB_PopupMenuSelectSweep(STRUCT WMPopupAction &pa) : PopupMenuControl
 			win     = pa.win
 			bsPanel = BSP_GetPanel(win)
 
-			PGC_SetAndActivateControl(bsPanel, "check_BrowserSettings_DS", val = CHECKBOX_UNSELECTED)
+			BSP_DisableOVSDuringDashboardForSweepSelection(win)
 
 			newIndex = pa.popNum - 1
 
