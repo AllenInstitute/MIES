@@ -167,7 +167,11 @@ Function DQM_FIFOMonitor(STRUCT BackgroundStruct &s)
 		endif
 
 		if(GetKeyState(0) & ESCAPE_KEY)
-			DQ_StopOngoingDAQ(device, DQ_STOP_REASON_ESCAPE_KEY, startTPAfterDAQ = 0)
+			Make/FREE/T/N=(DimSize(ActiveDeviceList, ROWS)) devices = HW_GetMainDeviceName(ActiveDeviceList[p][%HardwareType], ActiveDeviceList[p][%DeviceID], flags = HARDWARE_ABORT_ON_ERROR)
+			for(device : devices)
+				DQ_StopOngoingDAQ(device, DQ_STOP_REASON_ESCAPE_KEY, startTPAfterDAQ = 0)
+			endfor
+
 			return 1
 		endif
 	endfor
