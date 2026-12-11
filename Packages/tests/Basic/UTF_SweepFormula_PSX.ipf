@@ -3641,3 +3641,34 @@ static Function TestOperationFilters([STRUCT IUTF_mData &m])
 		CHECK_NO_RTE()
 	endtry
 End
+
+static Function SweepEquivUsesRangePerSelection()
+
+	string formulaGraph, browser, device
+
+	[browser, device, formulaGraph] = CreateFakeDataBrowserWithSweepFormulaGraph()
+
+	WAVE selectData = SFH_NewSelectDataWave(2, 1)
+	selectData[][%SWEEP]         = p + 1
+	selectData[][%CHANNELTYPE]   = XOP_CHANNEL_TYPE_ADC
+	selectData[][%CHANNELNUMBER] = 3
+	selectData[][%SWEEPMAPINDEX] = NaN
+
+	WAVE rangeA = SFH_GetEmptyRange()
+	rangeA[] = {100, 200}
+	WAVE rangeB = SFH_GetEmptyRange()
+	rangeB[] = {300, 400}
+
+	WAVE/WAVE selectDataCompArray = SFH_CreateSelectDataComp(browser, "FakeOpForTesting", selectData, rangeA)
+	WAVE/WAVE selectDataComp      = selectDataCompArray[0]
+	Make/FREE/WAVE ranges = {rangeA, rangeB}
+	selectDataComp[%RANGE] = ranges
+
+	[WAVE/T sweepEquiv, WAVE/WAVE sweepEquivRanges] = MIES_PSX#PSX_GenerateSweepEquiv(selectDataCompArray)
+
+	// one channel with two sweeps
+	CHECK_EQUAL_VAR(DimSize(sweepEquivRanges, ROWS), 1)
+	CHECK_EQUAL_VAR(DimSize(sweepEquivRanges, COLS), 2)
+	CHECK_EQUAL_VAR(WaveRefsEqual(sweepEquivRanges[0][0], rangeA), 1)
+	CHECK_EQUAL_VAR(WaveRefsEqual(sweepEquivRanges[0][1], rangeB), 1)
+End
