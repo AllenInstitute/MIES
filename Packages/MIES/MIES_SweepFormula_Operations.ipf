@@ -1121,6 +1121,38 @@ Function/WAVE SFO_OperationDerivative(STRUCT SF_ExecutionData &exd)
 	return SFH_GetOutputForExecutor(output, exd.graph, SF_OP_DERIVATIVE, clear = input)
 End
 
+/// @brief Return the data unit of the derivative of input along rows, e.g. `mV/ms`
+static Function/S SFO_GetDerivativeDataUnit(WAVE input)
+
+	string dataUnit, xUnit
+
+	dataUnit = WaveUnits(input, -1)
+	xUnit    = WaveUnits(input, ROWS)
+
+	if(IsEmpty(xUnit))
+		return dataUnit
+	endif
+
+	return SelectString(IsEmpty(dataUnit), dataUnit, "1") + "/" + xUnit
+End
+
+/// @brief Return the data unit of the integral of input along rows, e.g. `mV*ms`
+static Function/S SFO_GetIntegralDataUnit(WAVE input)
+
+	string dataUnit, xUnit
+
+	dataUnit = WaveUnits(input, -1)
+	xUnit    = WaveUnits(input, ROWS)
+
+	if(IsEmpty(xUnit))
+		return dataUnit
+	elseif(IsEmpty(dataUnit))
+		return xUnit
+	endif
+
+	return dataUnit + "*" + xUnit
+End
+
 static Function/WAVE SFO_OperationDerivativeImpl(WAVE/Z input)
 
 	if(!WaveExists(input))
@@ -1132,6 +1164,7 @@ static Function/WAVE SFO_OperationDerivativeImpl(WAVE/Z input)
 	WAVE out = NewFreeWave(IGOR_TYPE_64BIT_FLOAT, 0)
 	Differentiate/DIM=(ROWS) input/D=out
 	CopyScales input, out
+	SetScale d, 0, 0, SFO_GetDerivativeDataUnit(input), out
 
 	return out
 End
@@ -1465,6 +1498,7 @@ static Function/WAVE SFO_OperationIntegrateImpl(WAVE/Z input)
 	WAVE out = NewFreeWave(IGOR_TYPE_64BIT_FLOAT, 0)
 	Integrate/METH=1/DIM=(ROWS) input/D=out
 	CopyScales input, out
+	SetScale d, 0, 0, SFO_GetIntegralDataUnit(input), out
 
 	return out
 End
