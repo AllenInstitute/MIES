@@ -182,6 +182,16 @@ static Function/WAVE GenerateBaselineValues()
 	return wv
 End
 
+static Function/WAVE GetSutterDevices()
+
+#ifdef TESTS_WITH_SUTTER_HARDWARE
+	return DeviceNameGeneratorMD1()
+#else
+	Make/FREE/T/N=0 wv
+	return wv
+#endif // TESTS_WITH_SUTTER_HARDWARE
+End
+
 static Function/WAVE GetITCDevices()
 
 #ifdef TESTS_WITH_NI_HARDWARE
