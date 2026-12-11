@@ -2573,7 +2573,7 @@ static Function PSX_FitAverage(string win, DFREF averageDFR, WAVE eventOnsetTime
 	CopyScales average, AverageFit, RiseAverageFit, DecayAverageFit
 
 	meanOnsetTime = PSX_FilterFitAverageParameters(eventOnsetTime, newState, state)
-	meanStopTime  = PSX_FindDominantStopTimePeak(eventStopTime, newState, state, eventKernelAmp)
+	meanStopTime  = PSX_FindDominantStopTimePeak(win, eventStopTime, newState, state)
 	meanKernelAmp = PSX_FilterFitAverageParameters(eventKernelAmp, newState, state, requireFiniteResult = 1)
 	meanPeakTime  = PSX_FilterFitAverageParameters(eventPeakTime, newState, state, requireFiniteResult = 1)
 
@@ -2685,13 +2685,13 @@ static Function PSX_FitAverage(string win, DFREF averageDFR, WAVE eventOnsetTime
 End
 
 //// @brief Return most frequent stop time peak, ignoring edge bins and bins < decayTau. Falls back to 2×decayTau.
-/// @param stopTimes     Wave of event stop times (with kernel decayTau in wave note)
+/// @param win           psx window, the decayTau is taken from its current combination
+/// @param stopTimes     Wave of event stop times
 /// @param newState      Bitmask wave of per-event state
 /// @param state         Target state value (e.g., PSX_ACCEPT)
-/// @param psxKernel     kernel
 /// @param [binWidth]    Histogram bin width (default = 0.1)
 /// @param [showPlot]    Whether to display the histogram (default = 0)
-Function PSX_FindDominantStopTimePeak(WAVE stopTimes, WAVE newState, variable state, WAVE psxKernel, [variable binWidth, variable showPlot])
+static Function PSX_FindDominantStopTimePeak(string win, WAVE stopTimes, WAVE newState, variable state, [variable binWidth, variable showPlot])
 
 	variable i
 	variable n     = DimSize(stopTimes, ROWS)
@@ -2726,26 +2726,16 @@ Function PSX_FindDominantStopTimePeak(WAVE stopTimes, WAVE newState, variable st
 	variable minVal = WaveMin(tmp)
 	variable maxVal = WaveMax(tmp)
 
-	if(minVal == maxVal)
+	variable nBins = ceil((maxVal - minVal) / binWidth)
+	if(nBins < 5)
 		if(showPlot)
-			Print "All stop times identical. Using ", minVal
+			Print "Stop times too close for a histogram. Using ", minVal
 		endif
 		return minVal
 	endif
 
-	variable nBins = ceil((maxVal - minVal) / binWidth)
-	if(nBins < 5)
-		if(showPlot)
-			Print "Too few bins. Returning NaN."
-		endif
-		return NaN
-	endif
-
 	// Step 3: Create histogram
-	KillWaves/Z root:PSX_hist, root:PSX_histX
-	Make/O/D/N=(nBins) root:PSX_hist, root:PSX_histX
-	WAVE hist  = root:PSX_hist
-	WAVE histX = root:PSX_histX
+	Make/FREE/D/N=(nBins) hist, histX
 
 	Histogram/B={minVal, binWidth, nBins}/DEST=hist tmp
 	histX[] = minVal + binWidth * (p + 0.5)
@@ -2762,7 +2752,9 @@ Function PSX_FindDominantStopTimePeak(WAVE stopTimes, WAVE newState, variable st
 			//			AppendToGraph/W=PSX_StopTimeHistogram stopTimes vs stopTimeHist
 		endif
 
-		AppendToGraph/W=PSX_StopTimeHistogram hist vs histX
+		Duplicate/O hist, root:PSX_hist/WAVE=histPlot
+		Duplicate/O histX, root:PSX_histX/WAVE=histXPlot
+		AppendToGraph/W=PSX_StopTimeHistogram histPlot vs histXPlot
 		ModifyGraph mode=4, lsize=2, rgb=(0, 0, 65535)
 		ModifyGraph grid=1, mirror=1, axThick=1.5
 		Label bottom, "Stop Time"
@@ -2771,7 +2763,7 @@ Function PSX_FindDominantStopTimePeak(WAVE stopTimes, WAVE newState, variable st
 	endif
 
 	// Step 5: Try to find decayTau
-	variable decayTau = GetKernelDecayTau()
+	variable decayTau = PSX_GetKernelDecayTau(win)
 	variable validTau = IsFinite(decayTau)
 
 	// Step 6: Find max internal peak above decayTau
@@ -6568,53 +6560,18 @@ Function PSX_CalculateOnsetTimeFromAvg(WAVE AvgEvent, variable kernelAmp, variab
 	return NaN
 End
 
-Function GetKernelDecayTau()
+/// @brief Return the decay tau of the kernel of the current combination
+static Function PSX_GetKernelDecayTau(string win)
 
-	string psxPath
-	string ListOfwin = WinList("*", ";", "WIN:64") // Only graph windows
-	variable i
-	variable num = ItemsInList(ListOfwin, ";")
-
-	// Search all graph windows for one with psxFolder user data
-	for(i = 0; i < num; i += 1)
-		string baseWin = StringFromList(i, ListOfwin, ";")
-		psxPath = GetUserData(baseWin, "", "psxFolder")
-		if(strlen(psxPath) > 0)
-			break
-		endif
-	endfor
-
-	if(strlen(psxPath) == 0)
-		printf "No psxFolder user data found in any graph window.\r"
+	DFREF comboDFR = PSX_GetCurrentComboFolder(win)
+	if(!DataFolderExistsDFR(comboDFR))
 		return NaN
 	endif
 
-	DFREF psxDFR = $psxPath
+	WAVE/Z psxEvent = GetPSXEventWaveFromDFR(comboDFR)
+	if(!WaveExists(psxEvent))
+		return NaN
+	endif
 
-	// Search combo_* subfolders for a valid psxEvent wave
-	variable j = 0
-	do
-		string folderName = GetIndexedObjName(psxPath, 4, j) // 4 = data folder
-		if(strlen(folderName) == 0)
-			break
-		endif
-
-		if(stringmatch(folderName, "combo_*"))
-			DFREF comboDFR = psxDFR:$folderName
-			if(DataFolderRefStatus(comboDFR) != 0)
-				WAVE/Z psxEvent = comboDFR:psxEvent
-				if(WaveExists(psxEvent))
-					variable tau = JWN_GetNumberFromWaveNote(psxEvent, "User/Parameters/psxKernel/decayTau")
-					if(IsFinite(tau))
-						return tau
-					endif
-				endif
-			endif
-		endif
-
-		j += 1
-	while(1)
-
-	printf "No valid psxEvent wave with decayTau found.\r"
-	return NaN
+	return JWN_GetNumberFromWaveNote(psxEvent, SF_META_USER_GROUP + PSX_JWN_PARAMETERS + "/psxKernel/decayTau")
 End
