@@ -151,6 +151,7 @@ Function TPM_BkrdTPFuncMD(STRUCT BackgroundStruct &s)
 				if(ROVar(GetSU_AcquisitionError(device)))
 					LOG_AddEntry(PACKAGE_MIES, "hardware error", stacktrace = 1)
 					DQ_StopOngoingDAQ(device, DQ_STOP_REASON_HW_ERROR, startTPAfterDAQ = 0)
+					continue
 				endif
 
 				fifoLatest = HW_SU_GetADCSamplePosition()

@@ -2482,3 +2482,51 @@ static Function AnalysisFunctionNotCalledForAbortedIndexing_REENTRY([STRUCT IUTF
 
 	CheckDAQStopReason(md.s0, DQ_STOP_REASON_CONFIG_FAILED)
 End
+
+#ifdef TESTS_WITH_SUTTER_HARDWARE
+static Function SutterAcquisitionErrorStopsDAQ_PreAcq(string device)
+
+	CtrlNamedBackGround SetSutterAcquisitionError, start=(ticks + 60), period=10, proc=SetSutterAcquisitionError_IGNORE
+End
+
+// UTF_TD_GENERATOR DataGenerators#DeviceNameGeneratorMD1
+static Function SutterAcquisitionErrorStopsDAQ([string str])
+
+	[STRUCT ACD_DAQSettings s] = ACD_InitDAQSettingsFromString("MD1_RA1_I0_L0_BKG1" + "__HS0_DA0_AD0_CM:VC:_ST:StimulusSetA_DA_0:")
+
+	ACD_AcquireData(s, str)
+End
+
+static Function SutterAcquisitionErrorStopsDAQ_REENTRY([string str])
+
+	NVAR runModeDAQ = $GetDataAcqRunMode(str)
+	CHECK_EQUAL_VAR(runModeDAQ, DAQ_NOT_RUNNING)
+
+	WAVE ActiveDeviceList = GetDQMActiveDeviceList()
+	CHECK_EQUAL_VAR(DimSize(ActiveDeviceList, ROWS), 0)
+End
+
+static Function SutterAcquisitionErrorStopsTP_PreAcq(string device)
+
+	CtrlNamedBackGround SetSutterAcquisitionError, start=(ticks + 60), period=10, proc=SetSutterAcquisitionError_IGNORE
+End
+
+// UTF_TD_GENERATOR DataGenerators#DeviceNameGeneratorMD1
+static Function SutterAcquisitionErrorStopsTP([string str])
+
+	[STRUCT ACD_DAQSettings s] = ACD_InitDAQSettingsFromString("MD1_RA0_I0_L0_BKG1_TP1" + "__HS0_DA0_AD0_CM:VC:_ST:StimulusSetA_DA_0:")
+
+	ACD_AcquireData(s, str)
+End
+
+static Function SutterAcquisitionErrorStopsTP_REENTRY([string str])
+
+	NVAR runModeTP = $GetTestpulseRunMode(str)
+	CHECK_EQUAL_VAR(runModeTP, TEST_PULSE_NOT_RUNNING)
+
+	CHECK_EQUAL_VAR(IsBackgroundTaskRunning(TASKNAME_TPMD), 0)
+
+	WAVE ActiveDevicesTPMD = GetActiveDevicesTPMD()
+	CHECK_EQUAL_VAR(GetNumberFromWaveNote(ActiveDevicesTPMD, NOTE_INDEX), 0)
+End
+#endif // TESTS_WITH_SUTTER_HARDWARE
