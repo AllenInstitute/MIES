@@ -8815,7 +8815,7 @@ End
 /// - 15/Onset Time as calculated by PSX_CalculateOnsetTime
 /// - 16/Onset y-value
 /// - 17/Rise Time as calculated by PSX_CalculateRiseTime
-/// - 18/Rise y-value
+/// - 18/Rise: change of the data during the rise time, with the sign of the kernel amplitude
 /// - 19/Slew Rate
 /// - 20/Slew Rate Time
 Function/WAVE GetPSXEventWaveAsFree()

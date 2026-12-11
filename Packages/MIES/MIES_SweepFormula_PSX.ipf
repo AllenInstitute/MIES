@@ -760,7 +760,10 @@ static Function [WAVE/D peakX, WAVE/D peakY] PSX_AnalyzePeaks(WAVE sweepDataOffF
 	                                                                     riseTimeParams[%$"Upper Threshold"],   \
 	                                                                     p)
 
-	Multithread psxEvent[][%$"Rise"] = GetInterpolatedYValue(sweepDataOffFilt, psxEvent[p][%$"Rise Time"])
+	Multithread psxEvent[][%$"Rise"] = PSX_CalculateRiseTimeWrapper(sweepDataOffFilt, psxEvent, kernelAmp, \
+	                                                                riseTimeParams[%$"Lower Threshold"],   \
+	                                                                riseTimeParams[%$"Upper Threshold"],   \
+	                                                                p, returnRise = 1)
 
 	Make/FREE/N=(DimSize(psxEvent, ROWS)) indexHelper
 	indexHelper[] = PSX_FitEventDecay(sweepDataOffFilt, psxEvent, maxTauFactor, eventFit, p)
@@ -1873,9 +1876,10 @@ static Function/WAVE PSX_OperationStatsImpl(string graph, string id, WAVE/WAVE s
 	return output
 End
 
-threadsafe static Function PSX_CalculateRiseTimeWrapper(WAVE sweepDataOffFilt, WAVE psxEvent, variable kernelAmp, variable lowerThreshold, variable upperThreshold, variable index)
+/// @brief Return the rise time or, with `returnRise`, the rise of the event
+threadsafe static Function PSX_CalculateRiseTimeWrapper(WAVE sweepDataOffFilt, WAVE psxEvent, variable kernelAmp, variable lowerThreshold, variable upperThreshold, variable index, [variable returnRise])
 
-	variable error, xStart, xEnd, yStart, yEnd, riseTime
+	variable error, xStart, xEnd, yStart, yEnd, riseTime, rise
 	string comboKey
 
 	// deconvPeak is defined in the deconvoluted wave,
@@ -1886,7 +1890,7 @@ threadsafe static Function PSX_CalculateRiseTimeWrapper(WAVE sweepDataOffFilt, W
 	xEnd = psxEvent[index][%peak_t]
 	yEnd = psxEvent[index][%peak]
 
-	[riseTime, error] = PSX_CalculateRiseTime(sweepDataOffFilt, xStart, xEnd, yStart, yEnd, lowerThreshold, upperThreshold, kernelAmp)
+	[riseTime, rise, error] = PSX_CalculateRiseTime(sweepDataOffFilt, xStart, xEnd, yStart, yEnd, lowerThreshold, upperThreshold, kernelAmp)
 
 #ifdef DEBUGGING_ENABLED
 	if(error)
@@ -1896,15 +1900,23 @@ threadsafe static Function PSX_CalculateRiseTimeWrapper(WAVE sweepDataOffFilt, W
 	endif
 #endif // DEBUGGING_ENABLED
 
+	if(!ParamIsDefault(returnRise) && returnRise)
+		return rise
+	endif
+
 	return riseTime
 End
 
-threadsafe static Function [variable riseTime, variable error] PSX_CalculateRiseTime(WAVE data, variable xStart, variable xEnd, variable yStart, variable yEnd, variable lowerThreshold, variable upperThreshold, variable kernelAmp)
+/// @brief Calculate the rise time and the rise of an event
+///
+/// The rise is the change of the data between the lower and the upper threshold
+/// crossing, it has the sign of the kernel amplitude.
+threadsafe static Function [variable riseTime, variable rise, variable error] PSX_CalculateRiseTime(WAVE data, variable xStart, variable xEnd, variable yStart, variable yEnd, variable lowerThreshold, variable upperThreshold, variable kernelAmp)
 
 	variable dY, xlt, xupt, lowerLevel, upperLevel
 
 	if(IsNaN(xStart))
-		return [NaN, 1]
+		return [NaN, NaN, 1]
 	endif
 
 	dY = abs(yStart - yEnd)
@@ -1934,8 +1946,9 @@ threadsafe static Function [variable riseTime, variable error] PSX_CalculateRise
 
 	ASSERT_TS(kernelAmp != 0 && IsFinite(kernelAmp), "kernelAmp must be finite and not zero")
 	riseTime = (xlt - xupt) * sign(kernelAmp) * (-1)
+	rise     = error ? NaN : ((upperLevel - lowerLevel) * sign(kernelAmp))
 
-	return [riseTime, error]
+	return [riseTime, rise, error]
 End
 
 threadsafe static Function PSX_CalculateOnsetTime(WAVE sweepDataDiff, WAVE psxEvent, variable kernelAmp, variable diffThreshPerc, variable index)
