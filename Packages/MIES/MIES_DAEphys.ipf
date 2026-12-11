@@ -1305,7 +1305,7 @@ Function DAP_OneTimeCallBeforeDAQ(string device, variable runMode)
 		DisableControl(device, GetPanelControl(DAC, CHANNEL_TYPE_DAC, CHANNEL_CONTROL_GAIN))
 		DisableControl(device, GetPanelControl(DAC, CHANNEL_TYPE_DAC, CHANNEL_CONTROL_UNIT))
 
-		ADC = AFH_GetDACFromHeadstage(device, i)
+		ADC = AFH_GetADCFromHeadstage(device, i)
 
 		// AD controls
 		DisableControl(device, GetPanelControl(ADC, CHANNEL_TYPE_ADC, CHANNEL_CONTROL_CHECK))
@@ -1367,7 +1367,7 @@ static Function DAP_ResetGUIAfterDAQ(string device)
 			EnableControl(device, GetPanelControl(DAC, CHANNEL_TYPE_DAC, CHANNEL_CONTROL_UNIT))
 		endif
 
-		ADC = AFH_GetDACFromHeadstage(device, i)
+		ADC = AFH_GetADCFromHeadstage(device, i)
 
 		// AD controls
 		if(IsFinite(ADC))

@@ -1303,3 +1303,32 @@ static Function CheckSutterAmplifierSpecialCases([STRUCT IUTF_MDATA &md])
 End
 
 #endif // TESTS_WITH_SUTTER_HARDWARE
+
+// UTF_TD_GENERATOR DataGenerators#DeviceNameGeneratorMD1
+static Function DisablesADControlsOfHeadstagesDuringDAQ([string str])
+
+	string ctrl
+
+	[STRUCT ACD_DAQSettings s] = ACD_InitDAQSettingsFromString("MD1_RA0_I0_L0_BKG1" + "__HS0_DA0_AD2_CM:VC:_ST:StimulusSetA_DA_0:")
+
+	ACD_AcquireData(s, str)
+
+	// the AD channel of the headstage is locked, the AD channel with the number of its DA channel is not
+	ctrl = GetPanelControl(2, CHANNEL_TYPE_ADC, CHANNEL_CONTROL_CHECK)
+	CHECK_EQUAL_VAR(IsControlDisabled(str, ctrl), 1)
+	ctrl = GetPanelControl(2, CHANNEL_TYPE_ADC, CHANNEL_CONTROL_GAIN)
+	CHECK_EQUAL_VAR(IsControlDisabled(str, ctrl), 1)
+
+	ctrl = GetPanelControl(0, CHANNEL_TYPE_ADC, CHANNEL_CONTROL_CHECK)
+	CHECK_EQUAL_VAR(IsControlDisabled(str, ctrl), 0)
+End
+
+static Function DisablesADControlsOfHeadstagesDuringDAQ_REENTRY([string str])
+
+	string ctrl
+
+	ctrl = GetPanelControl(2, CHANNEL_TYPE_ADC, CHANNEL_CONTROL_CHECK)
+	CHECK_EQUAL_VAR(IsControlDisabled(str, ctrl), 0)
+	ctrl = GetPanelControl(2, CHANNEL_TYPE_ADC, CHANNEL_CONTROL_GAIN)
+	CHECK_EQUAL_VAR(IsControlDisabled(str, ctrl), 0)
+End
