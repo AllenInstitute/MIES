@@ -465,7 +465,7 @@ static Function/WAVE PA_RetrievePulseInfosFromEpochs(string epochInfo)
 				epoch = NumberByKey("Epoch", tags, "=")
 				ASSERT(IsValidEpochNumber(epoch), "Invalid epoch")
 
-				pulsesPerStimsetEpoch[epoch] = max(pulsesPerStimsetEpoch[epoch], pulseNo)
+				pulsesPerStimsetEpoch[epoch] = max(pulsesPerStimsetEpoch[epoch], pulseNo + 1)
 
 				// readout pulse indizes are per epoch, so we need to sum up all the pulse counts from previous epochs
 				if(epoch > 0)
@@ -496,7 +496,7 @@ static Function/WAVE PA_RetrievePulseInfosFromEpochs(string epochInfo)
 		return $""
 	endif
 
-	numWrittenEpochs = Sum(pulsesPerStimsetEpoch) + 1
+	numWrittenEpochs = Sum(pulsesPerStimsetEpoch)
 
 	Redimension/N=(numWrittenEpochs, -1) pulseInfos
 

@@ -1924,32 +1924,33 @@ static Function CheckPulseInfoGathering_REENTRY([string str])
 	CHECK_EQUAL_VAR(V_numInfs, 0)
 	CHECK_EQUAL_VAR(V_numNaNs, 0)
 
-	// check some values
+	// check some values, the stimset has three pulse train epochs with 8, 4 and 50 pulses
 #ifdef TESTS_WITH_SUTTER_HARDWARE
 	// the Sutter output has a sampling interval of 0.1 ms, the epoch borders are on that grid
-	Make/FREE/D row9Ref = {20, 826.6, 828.1}
-	Make/FREE/D row25Ref = {26.5, 1373.6, 1375.1}
-	Make/FREE/D row55Ref = {29.6, 2505.2, 2506.7}
+	Make/FREE/D row10Ref = {20, 826.6, 828.1}
+	Make/FREE/D row27Ref = {26.5, 1373.6, 1375.1}
+	Make/FREE/D row57Ref = {29.6, 2505.2, 2506.7}
 #else
-	Make/FREE/D row9Ref = {20, 826.505, 828.005}
-	Make/FREE/D row25Ref = {26.5433, 1373.55, 1375.05}
-	Make/FREE/D row55Ref = {29.6455, 2505.13, 2506.63}
+	Make/FREE/D row10Ref = {20, 826.505, 828.005}
+	Make/FREE/D row27Ref = {26.5433, 1373.55, 1375.05}
+	Make/FREE/D row57Ref = {29.6455, 2505.13, 2506.63}
 #endif // TESTS_WITH_SUTTER_HARDWARE
 
-	Duplicate/FREE/RMD=[9][] pulseInfos, pulseInfo_row9
-	Redimension/N=(numpnts(pulseInfo_row9)) pulseInfo_row9
-	CHECK_EQUAL_WAVES(pulseInfo_row9, row9Ref, mode = WAVE_DATA, tol = 1e-4)
+	// third pulse of the second pulse train epoch
+	Duplicate/FREE/RMD=[10][] pulseInfos, pulseInfo_row10
+	Redimension/N=(numpnts(pulseInfo_row10)) pulseInfo_row10
+	CHECK_EQUAL_WAVES(pulseInfo_row10, row10Ref, mode = WAVE_DATA, tol = 1e-4)
 
-	Duplicate/FREE/RMD=[25][] pulseInfos, pulseInfo_row25
-	Redimension/N=(numpnts(pulseInfo_row25)) pulseInfo_row25
-	CHECK_EQUAL_WAVES(pulseInfo_row25, row25Ref, mode = WAVE_DATA, tol = 1e-4)
+	Duplicate/FREE/RMD=[27][] pulseInfos, pulseInfo_row27
+	Redimension/N=(numpnts(pulseInfo_row27)) pulseInfo_row27
+	CHECK_EQUAL_WAVES(pulseInfo_row27, row27Ref, mode = WAVE_DATA, tol = 1e-4)
 
-	Duplicate/FREE/RMD=[55][] pulseInfos, pulseInfo_row55
-	Redimension/N=(numpnts(pulseInfo_row55)) pulseInfo_row55
-	CHECK_EQUAL_WAVES(pulseInfo_row55, row55Ref, mode = WAVE_DATA, tol = 1e-4)
+	Duplicate/FREE/RMD=[57][] pulseInfos, pulseInfo_row57
+	Redimension/N=(numpnts(pulseInfo_row57)) pulseInfo_row57
+	CHECK_EQUAL_WAVES(pulseInfo_row57, row57Ref, mode = WAVE_DATA, tol = 1e-4)
 
 	// check total number of pulses
-	CHECK_EQUAL_VAR(DimSize(pulseInfos, ROWS), 60)
+	CHECK_EQUAL_VAR(DimSize(pulseInfos, ROWS), 62)
 End
 
 // // UTF_TD_GENERATOR v0:DataGenerators#SingleMultiDeviceDAQ
