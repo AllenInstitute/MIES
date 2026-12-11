@@ -552,7 +552,7 @@ End
 /// @brief Used to close the device used for pressure regulation
 static Function P_CloseDeviceLowLevel(string device, string deviceToClose, variable refHeadstage)
 
-	variable headStage, deviceID, hwType, flags
+	variable headStage, deviceID, hwType, flags, hsDeviceID, hsHwType
 	variable i, j, doDeRegister, numLocked, numHeadstages
 	string ListOfHeadstageUsingDevice = ""
 	string ListOfLockedDA_Ephys       = GetListOfLockedDevices()
@@ -572,18 +572,18 @@ static Function P_CloseDeviceLowLevel(string device, string deviceToClose, varia
 	for(j = 0; j < numLocked; j += 1)
 		device                     = StringFromList(j, ListOfLockedDA_Ephys)
 		ListOfHeadstageUsingDevice = P_HeadstageUsingDevice(device, deviceToClose)
-		numHeadstages              = ItemsInList(ListOfHeadstageUsingDevice)
+		WAVE PressureDataWv = P_GetPressureDataWaveRef(device)
+		numHeadstages = ItemsInList(ListOfHeadstageUsingDevice)
 		for(i = 0; i < numHeadstages; i += 1)
 			if(cmpstr("", ListOfHeadstageUsingDevice) != 0)
-				headStage = NumberFromList(i, ListOfHeadstageUsingDevice)
-				deviceID  = PressureDataWv[headstage][%DAC_DevID]
-				hwType    = pressureDataWv[headstage][%HW_DAC_Type]
+				headStage  = NumberFromList(i, ListOfHeadstageUsingDevice)
+				hsDeviceID = PressureDataWv[headstage][%DAC_DevID]
+				hsHwType   = PressureDataWv[headstage][%HW_DAC_Type]
 
-				if(IsFinite(deviceID) && IsFinite(hwType) && !HW_SelectDevice(hwType, deviceID, flags = flags))
+				if(IsFinite(hsDeviceID) && IsFinite(hsHwType) && !HW_SelectDevice(hsHwType, hsDeviceID, flags = flags))
 					P_SetAndGetPressure(device, headstage, 0)
 				endif
 
-				WAVE PressureDataWv = P_GetPressureDataWaveRef(device)
 				PressureDataWv[headStage][%DAC_DevID]   = NaN
 				PressureDataWv[headstage][%HW_DAC_Type] = NaN
 			endif
