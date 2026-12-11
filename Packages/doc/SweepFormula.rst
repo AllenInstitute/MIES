@@ -519,7 +519,8 @@ Use `derivative` to differentiate along rows for 1- and 2-dimensional data.
 
    derivative(array data)
 
-Central differences are used. The same amount of points as the input is returned.
+Central differences are used. The same amount of points as the input is returned
+with the x scaling of the input.
 The input data must have at least one point.
 The operation ignores NaN in the data.
 The operation accepts multiple data waves for the data argument.
@@ -535,7 +536,8 @@ The returned data type is `SF_DATATYPE_DERIVATIVE`.
 integrate
 """""""""
 
-Use `integrate` to apply trapezoidal integration along rows. The operation returns the same number of points as the input wave(s).
+Use `integrate` to apply trapezoidal integration along rows. The operation returns the same number of points as the input wave(s)
+with the x scaling of the input.
 
 .. code-block:: bash
 

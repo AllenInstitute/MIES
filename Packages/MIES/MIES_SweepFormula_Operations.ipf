@@ -1132,7 +1132,6 @@ static Function/WAVE SFO_OperationDerivativeImpl(WAVE/Z input)
 	WAVE out = NewFreeWave(IGOR_TYPE_64BIT_FLOAT, 0)
 	Differentiate/DIM=(ROWS) input/D=out
 	CopyScales input, out
-	SetScale/P x, DimOffset(out, ROWS), DimDelta(out, ROWS), "d/dx", out
 
 	return out
 End
@@ -1466,7 +1465,6 @@ static Function/WAVE SFO_OperationIntegrateImpl(WAVE/Z input)
 	WAVE out = NewFreeWave(IGOR_TYPE_64BIT_FLOAT, 0)
 	Integrate/METH=1/DIM=(ROWS) input/D=out
 	CopyScales input, out
-	SetScale/P x, DimOffset(out, ROWS), DimDelta(out, ROWS), "dx", out
 
 	return out
 End
