@@ -4466,3 +4466,36 @@ static Function TestOperationFit2FitError()
 	WAVE/Z coefs = JWN_GetNumericWaveFromWaveNote(output, SF_SERIALIZE + SF_META_FITCOEFS)
 	CHECK_WAVE(coefs, NULL_WAVE)
 End
+
+/// @brief Two experiments with three cycles each, one row per sweep
+static Function [WAVE selectData, WAVE cycleIds, WAVE headstages, WAVE/T sweepMap] GetSelectDataOfTwoExperiments()
+
+	WAVE data = SFH_NewSelectDataWave(6, 1)
+	data[][%SWEEP]         = mod(p, 3)
+	data[][%CHANNELTYPE]   = XOP_CHANNEL_TYPE_ADC
+	data[][%CHANNELNUMBER] = 0
+	data[][%SWEEPMAPINDEX] = trunc(p / 3)
+
+	Make/FREE/D ids = {10, 11, 12, 20, 21, 22}
+	Make/FREE/D/N=6 hs = 0
+
+	Make/FREE/T/N=(2, 1) map = {{"experimentA", "experimentB"}}
+	SetDimLabel COLS, 0, FileName, map
+
+	return [data, ids, hs, map]
+End
+
+static Function SelectCycleIndexUsesAllExperiments()
+
+	[WAVE selectData, WAVE cycleIds, WAVE headstages, WAVE/T sweepMap] = GetSelectDataOfTwoExperiments()
+	WAVE/Z result = MIES_SFOS#SFOS_GetSelectDataWithRACIndex(selectData, cycleIds, sweepMap, 1)
+	REQUIRE_WAVE(result, NUMERIC_WAVE)
+	CHECK_EQUAL_WAVES(GetColfromWavewithDimLabel(result, "SWEEP"), {1, 1}, mode = WAVE_DATA)
+	CHECK_EQUAL_WAVES(GetColfromWavewithDimLabel(result, "SWEEPMAPINDEX"), {0, 1}, mode = WAVE_DATA)
+
+	[WAVE selectData, WAVE cycleIds, WAVE headstages, WAVE/T sweepMap] = GetSelectDataOfTwoExperiments()
+	WAVE/Z result = MIES_SFOS#SFOS_GetSelectDataWithSCIIndex(selectData, cycleIds, headstages, sweepMap, 1)
+	REQUIRE_WAVE(result, NUMERIC_WAVE)
+	CHECK_EQUAL_WAVES(GetColfromWavewithDimLabel(result, "SWEEP"), {1, 1}, mode = WAVE_DATA)
+	CHECK_EQUAL_WAVES(GetColfromWavewithDimLabel(result, "SWEEPMAPINDEX"), {0, 1}, mode = WAVE_DATA)
+End
