@@ -5224,7 +5224,7 @@ End
 // psx(id, [psxKernel(...), numSDs, psxSweepBPFilter(...), maxTauFactor, psxRiseTime(...), psxDeconvBPFilter(...)])
 Function/WAVE PSX_Operation(STRUCT SF_ExecutionData &exd)
 
-	variable numberOfSDs, parameterJsonID, numCombos, i, readIndex, writeIndex, addedData, kernelAmp
+	variable numberOfSDs, parameterJsonID, numCombos, numKernelCombos, i, readIndex, writeIndex, addedData, kernelAmp
 	variable maxTauFactor, peakThresh, success, kernelRiseTau, kernelDecayTau, constFilterOrderSweep, constFilterOrderDeconv
 	variable minFilterOrderSweep, minFilterOrderDeconv
 	string parameterPath, id, psxParameters, dataUnit, path, msg
@@ -5281,8 +5281,9 @@ Function/WAVE PSX_Operation(STRUCT SF_ExecutionData &exd)
 	JSON_AddVariable(parameterJsonID, parameterPath + "/filterHighDefault", sweepFilter[%$"Filter High (Default)"])
 	JSON_AddVariable(parameterJsonID, parameterPath + "/filterOrderDefault", sweepFilter[%$"Filter Order (Default)"])
 
-	numCombos = DimSize(psxKernelDataset, ROWS) / PSX_KERNEL_OUTPUTWAVES_PER_ENTRY
-	ASSERT(IsInteger(numCombos) && numCombos > 0, "Invalid number of input sets from psxKernel()")
+	numKernelCombos = DimSize(psxKernelDataset, ROWS) / PSX_KERNEL_OUTPUTWAVES_PER_ENTRY
+	ASSERT(IsInteger(numKernelCombos) && numKernelCombos > 0, "Invalid number of input sets from psxKernel()")
+	numCombos = numKernelCombos
 
 	WAVE/WAVE output = SFH_CreateSFRefWave(exd.graph, SF_OP_PSX, numCombos * PSX_OPERATION_OUTPUT_WAVES_PER_ENTRY)
 
@@ -5304,7 +5305,7 @@ Function/WAVE PSX_Operation(STRUCT SF_ExecutionData &exd)
 			DEBUGPRINT(msg)
 
 			writeIndex = 0
-			for(i = 0; i < numCombos; i += 1)
+			for(i = 0; i < numKernelCombos; i += 1)
 				readIndex   = i
 				success     = !PSX_OperationSweepGathering(exd.graph, psxKernelDataset, parameterJsonID, sweepFilter, deconvFilter, readIndex, writeIndex, output)
 				writeIndex += success
