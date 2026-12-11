@@ -1464,13 +1464,13 @@ static Function [WAVE/T sweepEquiv, WAVE/WAVE sweepEquivRanges] PSX_GenerateSwee
 		WAVE/WAVE range      = selectDataComp[%RANGE]
 		ASSERT(IsWaveRefWave(range), "Range must be a wave reference wave")
 
+		numSelected   = DimSize(selectData, ROWS)
 		isSingleRange = DimSize(range, ROWS) == 1
 
 		if(!isSingleRange)
 			SFH_ASSERT(DimSize(range, ROWS) == numSelected, "Number of ranges is not equal number of selections.")
 		endif
 
-		numSelected = DimSize(selectData, ROWS)
 		for(j = 0; j < numSelected; j += 1)
 			key = PSX_BuildSweepEquivKey(selectData[j][%CHANNELTYPE], selectData[j][%CHANNELNUMBER])
 			idx = FindDimLabel(sweepEquiv, ROWS, key)
@@ -1497,7 +1497,7 @@ static Function [WAVE/T sweepEquiv, WAVE/WAVE sweepEquivRanges] PSX_GenerateSwee
 			EnsureLargeEnoughWave(sweepEquivRanges, dimension = ROWS, indexShouldExist = idx)
 			EnsureLargeEnoughWave(sweepEquivRanges, dimension = COLS, indexShouldExist = col)
 
-			WAVE/Z setRange = range[isSingleRange ? 0 : i]
+			WAVE/Z setRange = range[isSingleRange ? 0 : j]
 			sweepEquivRanges[idx][col] = setRange
 		endfor
 	endfor
