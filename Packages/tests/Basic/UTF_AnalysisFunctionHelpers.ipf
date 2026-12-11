@@ -7,6 +7,13 @@ static StrConstant device = "ITC18USB_Dev_0"
 
 static Constant NUM_REPEATS = 10
 
+/// @name Durations in ms of the epochs of the test pulse like stimset
+///@{
+static Constant TPLIKE_BASELINE       = 10
+static Constant TPLIKE_PULSE_BASELINE = 5
+static Constant TPLIKE_PULSE          = 2
+///@}
+
 static Function TEST_CASE_BEGIN_OVERRIDE(string testCase)
 
 	TestCaseBeginCommon(testcase)
@@ -871,4 +878,70 @@ static Function PulseDurationFinder([WAVE wv])
 End
 
 /// END PSQ_DeterminePulseDurationFinder
+/// @}
+
+/// BEGIN PSQ_CreateTestpulseEpochsImpl
+/// @{
+
+/// @brief Create a stimset with a baseline, `numTestPulses` test pulse like shapes of three epochs each and a baseline
+///
+/// The pulse of the test pulse `i` has the amplitude `10 * (i + 1)`.
+static Function/S CreateTestpulseLikeStimset(variable numTestPulses)
+
+	variable i, numEpochs, epochOfTP, tpIndex, duration, amplitude
+	string setName
+
+	numEpochs = numTestPulses * 3 + 2
+	setName   = ST_CreateStimSet("TestpulseLike", CHANNEL_TYPE_DAC)
+	ST_SetStimsetParameter(setName, "Total number of epochs", var = numEpochs)
+	ST_SetStimsetParameter(setName, "Total number of steps", var = 1)
+
+	for(i = 0; i < numEpochs; i += 1)
+		if(i == 0 || i == (numEpochs - 1))
+			duration  = TPLIKE_BASELINE
+			amplitude = 0
+		else
+			tpIndex   = trunc((i - 1) / 3)
+			epochOfTP = mod(i - 1, 3)
+			duration  = (epochOfTP == 1) ? TPLIKE_PULSE : TPLIKE_PULSE_BASELINE
+			amplitude = (epochOfTP == 1) ? (10 * (tpIndex + 1)) : 0
+		endif
+
+		ST_SetStimsetParameter(setName, "Type of Epoch " + num2str(i), var = EPOCH_TYPE_SQUARE_PULSE)
+		ST_SetStimsetParameter(setName, "Duration", epochIndex = i, var = duration)
+		ST_SetStimsetParameter(setName, "Amplitude", epochIndex = i, var = amplitude)
+	endfor
+
+	return setName
+End
+
+// UTF_TD_GENERATOR DataGenerators#NumbersOfTestpulses
+static Function TestpulseLikeEpochs([variable var])
+
+	variable numTestPulses, i, ret, pulseStart
+	string setName, shortName
+
+	numTestPulses = var
+	setName       = CreateTestpulseLikeStimset(numTestPulses)
+
+	WAVE/T epochWave = GetEpochsWaveAsFree()
+	ret = PSQ_CreateTestpulseEpochsImpl(epochWave, 0, setName, 0, 1, numTestPulses)
+	CHECK_EQUAL_VAR(ret, 0)
+
+	Make/FREE/D/N=0 numericalValues
+	Make/FREE/T/N=0 textualValues
+
+	for(i = 0; i < numTestPulses; i += 1)
+		sprintf shortName, "%sTP%d_P", EPOCH_SHORTNAME_USER_PREFIX, i
+		WAVE/Z/T epoch = EP_GetEpochs(numericalValues, textualValues, NaN, XOP_CHANNEL_TYPE_DAC, 0, shortName, epochsWave = epochWave)
+		REQUIRE_WAVE(epoch, TEXT_WAVE)
+
+		pulseStart = TPLIKE_BASELINE + i * (2 * TPLIKE_PULSE_BASELINE + TPLIKE_PULSE) + TPLIKE_PULSE_BASELINE
+		CHECK_CLOSE_VAR(str2num(epoch[0][EPOCH_COL_STARTTIME]) * ONE_TO_MILLI, pulseStart)
+		CHECK_CLOSE_VAR(str2num(epoch[0][EPOCH_COL_ENDTIME]) * ONE_TO_MILLI, pulseStart + TPLIKE_PULSE)
+		CHECK_EQUAL_VAR(NumberByKey("Amplitude", epoch[0][EPOCH_COL_TAGS], "=", ";"), 10 * (i + 1))
+	endfor
+End
+
+/// END PSQ_CreateTestpulseEpochsImpl
 /// @}
