@@ -1723,7 +1723,7 @@ End
 /// passing sweeps where the SCI fullfills the properties listed at @ref PSQ_IsSuitableFailingAdaptiveSweep()
 static Function/WAVE PSQ_GetPreviousSetQCFailingAdaptive(string device, variable headstage, string params)
 
-	variable sweepNo, failingAdaptiveSCIRange, i, sciSweepNo
+	variable sweepNo, failingAdaptiveSCIRange, i, sciSweepNo, firstSweepSCI
 
 	sweepNo = AFH_GetLastSweepAcquired(device)
 
@@ -1749,18 +1749,18 @@ static Function/WAVE PSQ_GetPreviousSetQCFailingAdaptive(string device, variable
 			break
 		endif
 
-		sciSweepNo = WaveMin(sweepsSCI)
-		if(!PSQ_IsSuitableFailingAdaptiveSweep(device, sciSweepNo, headstage, params))
+		firstSweepSCI = WaveMin(sweepsSCI)
+		sciSweepNo    = firstSweepSCI - 1
+
+		if(!PSQ_IsSuitableFailingAdaptiveSweep(device, firstSweepSCI, headstage, params))
 			continue
 		endif
 
-		WAVE/ZZ passingAdaptiveSweeps = PSQ_DS_GetPassingDAScaleSweeps(numericalValues, sciSweepNo, headstage)
+		WAVE/ZZ passingAdaptiveSweeps = PSQ_DS_GetPassingDAScaleSweeps(numericalValues, firstSweepSCI, headstage)
 
 		if(WaveExists(passingAdaptiveSweeps))
 			Concatenate/FREE/NP=(ROWS) {passingAdaptiveSweeps}, sweeps
 		endif
-
-		sciSweepNo -= 1
 	endfor
 
 	if(!WaveExists(sweeps))
