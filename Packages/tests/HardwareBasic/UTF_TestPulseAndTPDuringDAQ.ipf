@@ -11,6 +11,8 @@ static Constant HOLDING_TP_START_IC   = 20
 static Constant HOLDING_TP_CHANGED_IC = -30
 ///@}
 
+static Constant NI_FIFO_THRESHOLD_SIZE = 100000
+
 static Function GlobalPreInit(string device)
 
 	PASS()
@@ -370,6 +372,41 @@ static Function StopTPWithHardwareAlreadyStopped_REENTRY([string str])
 	hardwareType = GetHardwareType(str)
 	CHECK_EQUAL_VAR(HW_IsRunning(hardwareType, deviceID), 0)
 End
+
+#ifdef TESTS_WITH_NI_HARDWARE
+static Function TPRestartsAtNIFIFOThreshold_PreAcq(string device)
+
+	WAVE overrideResults = CreateOverrideResults(0)
+	JWN_SetNumberInWaveNote(overrideResults, "NIFIFOThresholdSize", NI_FIFO_THRESHOLD_SIZE)
+
+	CtrlNamedBackGround StopTPAfterSomeTime, start=(ticks + 600), period=60, proc=StopTP_IGNORE
+End
+
+/// UTF_TD_GENERATOR DataGenerators#DeviceNameGeneratorMD1
+static Function TPRestartsAtNIFIFOThreshold([string str])
+
+	[STRUCT ACD_DAQSettings s] = ACD_InitDAQSettingsFromString("MD1_RA0_I0_L0_BKG1_TP1" + "__HS0_DA0_AD0_CM:VC:_ST:StimulusSetA_DA_0:")
+
+	ACD_AcquireData(s, str)
+End
+
+static Function TPRestartsAtNIFIFOThreshold_REENTRY([string str])
+
+	variable numEntries, duration, timeToThreshold
+
+	NVAR runModeTP = $GetTestpulseRunMode(str)
+	CHECK_EQUAL_VAR(runModeTP, TEST_PULSE_NOT_RUNNING)
+
+	WAVE TPStorage = GetTPStorage(str)
+	numEntries = GetNumberFromWaveNote(TPStorage, NOTE_INDEX)
+	REQUIRE_GT_VAR(numEntries, 0)
+
+	// without working restarts the TP stops at the first one
+	duration        = TPStorage[numEntries - 1][0][%TimeStampSinceIgorEpochUTC] - TPStorage[0][0][%TimeStampSinceIgorEpochUTC]
+	timeToThreshold = NI_FIFO_THRESHOLD_SIZE * TPStorage[0][0][%SAMPLINGINTERVALADC] * MILLI_TO_ONE
+	CHECK_GT_VAR(duration, 3 * timeToThreshold)
+End
+#endif // TESTS_WITH_NI_HARDWARE
 
 // UTF_TD_GENERATOR DataGenerators#DeviceNameGeneratorMD1
 static Function TPCachingWorks([string str])

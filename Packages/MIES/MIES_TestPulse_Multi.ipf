@@ -109,6 +109,23 @@ static Function TPM_BkrdTPMD(string device)
 	endif
 End
 
+/// @brief Return the number of samples in the NI FIFO above which the test pulse acquisition is restarted
+///
+/// Tests can lower it with the entry `NIFIFOThresholdSize` in the JSON wave note of the override results.
+static Function TPM_GetNIFIFOThresholdSize()
+
+	variable threshold
+
+	if(TestOverrideActive())
+		threshold = JWN_GetNumberFromWaveNote(GetOverrideResults(), "NIFIFOThresholdSize")
+		if(IsFinite(threshold))
+			return threshold
+		endif
+	endif
+
+	return TPM_NI_FIFO_THRESHOLD_SIZE
+End
+
 /// @brief Background TP Multi Device
 ///
 /// @ingroup BackgroundFunctions
@@ -214,9 +231,9 @@ Function TPM_BkrdTPFuncMD(STRUCT BackgroundStruct &s)
 							DEBUGPRINT("Warning: NI DAC readout is late, aborted further reading.")
 						endif
 					endif
-					if(V_FIFOChunks > TPM_NI_FIFO_THRESHOLD_SIZE)
+					if(V_FIFOChunks > TPM_GetNIFIFOThresholdSize())
 						HW_NI_StopAcq(deviceID)
-						HW_NI_PrepareAcq(deviceID, TEST_PULSE_MODE)
+						HW_NI_PrepareAcq(deviceID, TEST_PULSE_MODE, ADCConfig = ROVar(GetDeviceADCConfig(device)))
 						HW_StartAcq(HARDWARE_NI_DAC, deviceID, triggerMode = HARDWARE_DAC_DEFAULT_TRIGGER)
 						tpCounter           = 0
 						lastAcqStartTimeUTC = ParseIsO8601TimeStamp(RoStr(GetLastAcquisitionStartTime(device)))
