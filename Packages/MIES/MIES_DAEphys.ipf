@@ -5059,8 +5059,8 @@ End
 /// @param delayed    [optional, defaults to false] On a delayed clamp mode change the stimulus set is not set.
 static Function DAP_AllChanDASettings(string device, variable headStage, [variable delayed])
 
-	string ctrl
-	variable scalar, index, indexEnd, DAC, clampMode
+	string ctrl, searchString, stimset, indexEndStimset
+	variable scalar, DAC, clampMode, allChannelIndex
 
 	if(!DAG_GetNumericalValue(device, "check_DA_applyOnModeSwitch"))
 		return NaN
@@ -5081,26 +5081,34 @@ static Function DAP_AllChanDASettings(string device, variable headStage, [variab
 	clampMode = DAG_GetHeadstageMode(device, headStage)
 
 	if(clampMode == V_CLAMP_MODE)
-		scalar   = DAG_GetNumericalValue(device, GetPanelControl(CHANNEL_INDEX_ALL_V_CLAMP, CHANNEL_TYPE_DAC, CHANNEL_CONTROL_SCALE))
-		index    = DAG_GetNumericalValue(device, GetPanelControl(CHANNEL_INDEX_ALL_V_CLAMP, CHANNEL_TYPE_DAC, CHANNEL_CONTROL_WAVE))
-		indexEnd = DAG_GetNumericalValue(device, GetPanelControl(CHANNEL_INDEX_ALL_V_CLAMP, CHANNEL_TYPE_DAC, CHANNEL_CONTROL_INDEX_END))
+		allChannelIndex = CHANNEL_INDEX_ALL_V_CLAMP
 	elseif(clampMode == I_CLAMP_MODE)
-		scalar   = DAG_GetNumericalValue(device, GetPanelControl(CHANNEL_INDEX_ALL_I_CLAMP, CHANNEL_TYPE_DAC, CHANNEL_CONTROL_SCALE))
-		index    = DAG_GetNumericalValue(device, GetPanelControl(CHANNEL_INDEX_ALL_I_CLAMP, CHANNEL_TYPE_DAC, CHANNEL_CONTROL_WAVE))
-		indexEnd = DAG_GetNumericalValue(device, GetPanelControl(CHANNEL_INDEX_ALL_I_CLAMP, CHANNEL_TYPE_DAC, CHANNEL_CONTROL_INDEX_END))
+		allChannelIndex = CHANNEL_INDEX_ALL_I_CLAMP
+	else
+		// no settings for I=0
+		return NaN
 	endif
 
 	// update the scalar
-	ctrl = GetPanelControl(DAC, CHANNEL_TYPE_DAC, CHANNEL_CONTROL_SCALE)
+	scalar = DAG_GetNumericalValue(device, GetPanelControl(allChannelIndex, CHANNEL_TYPE_DAC, CHANNEL_CONTROL_SCALE))
+	ctrl   = GetPanelControl(DAC, CHANNEL_TYPE_DAC, CHANNEL_CONTROL_SCALE)
 	PGC_SetAndActivateControl(device, ctrl, val = scalar)
 
 	// update the stimulus/index end set if not delayed clamp mode change
 	if(!delayed)
+		searchString    = DAG_GetTextualValue(device, GetPanelControl(allChannelIndex, CHANNEL_TYPE_DAC, CHANNEL_CONTROL_SEARCH))
+		stimset         = DAG_GetTextualValue(device, GetPanelControl(allChannelIndex, CHANNEL_TYPE_DAC, CHANNEL_CONTROL_WAVE))
+		indexEndStimset = DAG_GetTextualValue(device, GetPanelControl(allChannelIndex, CHANNEL_TYPE_DAC, CHANNEL_CONTROL_INDEX_END))
+
+		// the stimset lists depend on the search string
+		ctrl = GetPanelControl(DAC, CHANNEL_TYPE_DAC, CHANNEL_CONTROL_SEARCH)
+		PGC_SetAndActivateControl(device, ctrl, str = searchString)
+
 		ctrl = GetPanelControl(DAC, CHANNEL_TYPE_DAC, CHANNEL_CONTROL_WAVE)
-		PGC_SetAndActivateControl(device, ctrl, val = index)
+		PGC_SetAndActivateControl(device, ctrl, str = stimset)
 
 		ctrl = GetPanelControl(DAC, CHANNEL_TYPE_DAC, CHANNEL_CONTROL_INDEX_END)
-		PGC_SetAndActivateControl(device, ctrl, val = indexEnd)
+		PGC_SetAndActivateControl(device, ctrl, str = indexEndStimset)
 	endif
 End
 
