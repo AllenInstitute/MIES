@@ -638,6 +638,20 @@ static Function/S P_GetListOfPressureCtrlDevices(string device)
 	return SortList(pressureDeviceList)
 End
 
+/// @brief Returns the pressure command in psi with the calibration constant added
+///
+/// A missing calibration constant leaves the pressure unchanged.
+static Function P_GetCalibratedPressure(variable psi, variable posCalConst, variable negCalConst)
+
+	if(psi && IsFinite(posCalConst))
+		return psi + posCalConst
+	elseif(IsFinite(negCalConst))
+		return psi + negCalConst
+	endif
+
+	return psi
+End
+
 /// @brief Sets the pressure on a headStage
 static Function P_SetAndGetPressure(string device, variable headStage, variable psi)
 
@@ -651,11 +665,7 @@ static Function P_SetAndGetPressure(string device, variable headStage, variable 
 	scale    = pressureDataWv[headStage][%DAC_Gain]
 	// psi offset: 0V = -10 psi, 5V = 0 psi, 10V = 10 psi
 	SetValDisplay(device, StringFromList(headstage, PRESSURE_CONTROL_PRESSURE_DISP), var = psi, format = "%2.2f")
-	if(psi && isFinite(PressureDataWv[headStage][%PosCalConst]))
-		CalPsi = PressureDataWv[headStage][%PosCalConst] + psi
-	elseif(isFinite(PressureDataWv[headStage][%NegCalConst]))
-		CalPsi = PressureDataWv[headStage][%NegCalConst] + psi
-	endif
+	CalPsi = P_GetCalibratedPressure(psi, PressureDataWv[headStage][%PosCalConst], PressureDataWv[headStage][%NegCalConst])
 
 	sprintf msg, "device=%s, hwtype=%d, deviceID=%d, channel=%d, headstage=%d, psi=%g\r", device, hwType, deviceID, channel, headStage, CalPsi
 	DEBUGPRINT(msg)

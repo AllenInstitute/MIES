@@ -2640,3 +2640,27 @@ static Function/WAVE ValidAutobiasTargetV()
 
 	return wv
 End
+
+static Function/WAVE CalibratedPressure(variable psi, variable posCalConst, variable negCalConst, variable expected)
+
+	Make/FREE/D wv = {psi, posCalConst, negCalConst, expected}
+	SetDimensionLabels(wv, "psi;posCalConst;negCalConst;expected", ROWS)
+
+	return wv
+End
+
+static Function/WAVE CalibratedPressures()
+
+	Make/FREE/WAVE/N=7 wv
+	wv[0] = CalibratedPressure(0.5, NaN, NaN, 0.5)
+	wv[1] = CalibratedPressure(-0.5, NaN, NaN, -0.5)
+	wv[2] = CalibratedPressure(0, NaN, NaN, 0)
+	wv[3] = CalibratedPressure(0.5, 0.1, 0.2, 0.6)
+	wv[4] = CalibratedPressure(-0.5, 0.1, 0.2, -0.4)
+	wv[5] = CalibratedPressure(0, 0.1, 0.2, 0.2)
+	wv[6] = CalibratedPressure(0.5, NaN, 0.2, 0.7)
+
+	SetDimensionLabels(wv, "PositiveWithoutConstants;NegativeWithoutConstants;ZeroWithoutConstants;Positive;Negative;Zero;PositiveWithoutPositiveConstant", ROWS)
+
+	return wv
+End
