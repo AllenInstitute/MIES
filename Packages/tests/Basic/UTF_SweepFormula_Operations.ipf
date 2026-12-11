@@ -840,6 +840,27 @@ static Function TestOperationDifferentiateIntegrate()
 	KillWaves/Z testData
 End
 
+static Function TestOperationDifferentiateIntegrateKeepXScaling()
+
+	string win, str, unit
+
+	win = GetDataBrowserWithData()
+
+	str = "derivative(setscale([0, 1, 4], x, 2, 0.02, ms))"
+	WAVE output = SFE_ExecuteFormula(str, win, singleResult = 1, useVariables = 0)
+	unit = WaveUnits(output, ROWS)
+	CHECK_EQUAL_STR(unit, "ms")
+	CHECK_EQUAL_VAR(DimOffset(output, ROWS), 2)
+	CHECK_CLOSE_VAR(DimDelta(output, ROWS), 0.02)
+
+	str = "integrate(setscale([0, 1, 4], x, 2, 0.02, ms))"
+	WAVE output = SFE_ExecuteFormula(str, win, singleResult = 1, useVariables = 0)
+	unit = WaveUnits(output, ROWS)
+	CHECK_EQUAL_STR(unit, "ms")
+	CHECK_EQUAL_VAR(DimOffset(output, ROWS), 2)
+	CHECK_CLOSE_VAR(DimDelta(output, ROWS), 0.02)
+End
+
 static Function TestOperationArea()
 
 	variable array
