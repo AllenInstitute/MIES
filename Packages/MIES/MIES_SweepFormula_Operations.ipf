@@ -969,14 +969,38 @@ Function/WAVE SFO_OperationButterworth(STRUCT SF_ExecutionData &exd)
 	return SFH_GetOutputForExecutor(output, exd.graph, SF_OP_BUTTERWORTH, clear = input)
 End
 
+/// @brief Return the sampling frequency in Hz of the rows of input from its x scaling in ms or s
+static Function SFO_GetSamplingFrequency(WAVE input)
+
+	string unit
+
+	unit = WaveUnits(input, ROWS)
+	strswitch(unit)
+		case "ms":
+			return 1 / (DimDelta(input, ROWS) * MILLI_TO_ONE)
+		case "s":
+			return 1 / DimDelta(input, ROWS)
+		default:
+			SFH_FATAL_ERROR("butterworth requires data with an x scaling in ms or s, but the x unit is \"" + unit + "\".")
+	endswitch
+End
+
 static Function/WAVE SFO_OperationButterworthImpl(WAVE/Z input, variable lowPassCutoff, variable highPassCutoff, variable order)
+
+	variable samplingFrequency
+	string   msg
 
 	if(!WaveExists(input))
 		return $""
 	endif
 
 	SFH_ASSERT(IsNumericWave(input), "butterworth requires numeric input data.")
-	FilterIIR/HI=(highPassCutoff / WAVEBUILDER_MIN_SAMPINT_HZ)/LO=(lowPassCutoff / WAVEBUILDER_MIN_SAMPINT_HZ)/ORD=(order)/DIM=(ROWS) input
+
+	samplingFrequency = SFO_GetSamplingFrequency(input)
+	sprintf msg, "butterworth requires cutoff frequencies below the Nyquist frequency of the data (%g Hz).", samplingFrequency / 2
+	SFH_ASSERT(lowPassCutoff < (samplingFrequency / 2) && highPassCutoff < (samplingFrequency / 2), msg)
+
+	FilterIIR/HI=(highPassCutoff / samplingFrequency)/LO=(lowPassCutoff / samplingFrequency)/ORD=(order)/DIM=(ROWS) input
 	SFH_ASSERT(V_flag == 0, "FilterIIR returned error")
 
 	return input
