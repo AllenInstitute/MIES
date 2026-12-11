@@ -167,7 +167,7 @@ Function DQM_FIFOMonitor(STRUCT BackgroundStruct &s)
 		endif
 
 		if(GetKeyState(0) & ESCAPE_KEY)
-			DQ_StopOngoingDAQ(device, DQ_STOP_REASON_ESCAPE_KEY, startTPAfterDAQ = 0)
+			DQ_StopOngoingDAQAllLocked(DQ_STOP_REASON_ESCAPE_KEY)
 			return 1
 		endif
 	endfor
