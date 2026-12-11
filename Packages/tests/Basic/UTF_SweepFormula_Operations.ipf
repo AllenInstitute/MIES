@@ -861,6 +861,28 @@ static Function TestOperationDifferentiateIntegrateKeepXScaling()
 	CHECK_CLOSE_VAR(DimDelta(output, ROWS), 0.02)
 End
 
+// UTF_TD_GENERATOR DataGenerators#DerivativeIntegralUnits
+static Function TestOperationDifferentiateIntegrateDataUnit([WAVE/T wv])
+
+	string win, str, input, unit
+
+	win = GetDataBrowserWithData()
+
+	// an empty unit is the default of setscale
+	input = "setscale([0, 1, 4], x, 0, 0.02" + SelectString(IsEmpty(wv[%x]), ", " + wv[%x], "") + ")"
+	input = "setscale(" + input + ", d, 0, 0" + SelectString(IsEmpty(wv[%data]), ", " + wv[%data], "") + ")"
+
+	str = "derivative(" + input + ")"
+	WAVE output = SFE_ExecuteFormula(str, win, singleResult = 1, useVariables = 0)
+	unit = WaveUnits(output, -1)
+	CHECK_EQUAL_STR(unit, wv[%derivative])
+
+	str = "integrate(" + input + ")"
+	WAVE output = SFE_ExecuteFormula(str, win, singleResult = 1, useVariables = 0)
+	unit = WaveUnits(output, -1)
+	CHECK_EQUAL_STR(unit, wv[%integral])
+End
+
 static Function TestOperationArea()
 
 	variable array

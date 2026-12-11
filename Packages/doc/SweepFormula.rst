@@ -520,7 +520,8 @@ Use `derivative` to differentiate along rows for 1- and 2-dimensional data.
    derivative(array data)
 
 Central differences are used. The same amount of points as the input is returned
-with the x scaling of the input.
+with the x scaling of the input. The data unit is the data unit of the input divided
+by its x unit, e.g. `mV/ms`.
 The input data must have at least one point.
 The operation ignores NaN in the data.
 The operation accepts multiple data waves for the data argument.
@@ -537,7 +538,7 @@ integrate
 """""""""
 
 Use `integrate` to apply trapezoidal integration along rows. The operation returns the same number of points as the input wave(s)
-with the x scaling of the input.
+with the x scaling of the input. The data unit is the data unit of the input times its x unit, e.g. `mV*ms`.
 
 .. code-block:: bash
 
