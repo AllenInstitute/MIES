@@ -225,6 +225,8 @@ static Function/WAVE SFOTP_OperationTPImpl(string graph, WAVE/WAVE mode, WAVE/Z 
 #endif // AUTOMATED_TESTING
 			for(j = 0; j < numTPs; j += 1)
 
+				fitResult = NaN
+
 				epBaselineTrail = EP_GetShortName(epochMatches[j][EPOCH_COL_TAGS]) + "_B1"
 				WAVE/Z/T epochTPBaselineTrail = EP_GetEpochs(numericalValues, textualValues, sweepNo, XOP_CHANNEL_TYPE_DAC, dacChannelNr, epBaselineTrail, sweepDFR = sweepDFR)
 				SFH_ASSERT(WaveExists(epochTPBaselineTrail) && DimSize(epochTPBaselineTrail, ROWS) == 1, "No TP trailing baseline epoch found for TP epoch")
@@ -267,7 +269,6 @@ static Function/WAVE SFOTP_OperationTPImpl(string graph, WAVE/WAVE mode, WAVE/Z 
 							continue
 						endif
 					else
-						fitResult = NaN
 						if(!CmpStr(retWhat, SF_OP_TPFIT_RET_FITQUALITY))
 							CurveFit/Q/K={beginTrail} exp_XOffset, kwCWave=coefWave, sweepData(beginTrail, endTrail)/R=residuals; err = getRTError(1)
 							if(!err)
