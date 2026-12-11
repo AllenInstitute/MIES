@@ -1900,6 +1900,10 @@ static Function AllEventGraph([STRUCT IUTF_mData &m])
 
 	CheckTraceColors(extAllGraph, dispTraces, PSX_UNDET)
 
+	// the average fits leave no histogram waves behind
+	CHECK_WAVE($"root:PSX_hist", NULL_WAVE)
+	CHECK_WAVE($"root:PSX_histX", NULL_WAVE)
+
 	// no change when we change the combo as "Current combo" is unchecked
 	PGC_SetAndActivateControl(mainWindow, "listbox_select_combo", val = 1)
 
@@ -3640,4 +3644,13 @@ static Function TestOperationFilters([STRUCT IUTF_mData &m])
 	catch
 		CHECK_NO_RTE()
 	endtry
+End
+
+static Function DominantStopTimeWithCloseStopTimes()
+
+	variable stopTime
+
+	// spread of 0.2 is less than five bins of 0.1
+	stopTime = MIES_PSX#PSX_FindDominantStopTimePeak("", {10, 10, 10.2}, {PSX_ACCEPT, PSX_ACCEPT, PSX_ACCEPT}, PSX_ACCEPT)
+	CHECK_EQUAL_VAR(stopTime, 10)
 End
