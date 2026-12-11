@@ -459,17 +459,16 @@ static Function/WAVE TP_GetTPWaveForAutoTP(string device, variable marker)
 	return allData
 End
 
-static Function TP_AutoBaseline(string device, variable headstage, WAVE TPResults, WAVE TPs)
+/// @brief Fit the baseline of the given headstage
+///
+/// @retval fac              tau divided by the baseline length, NaN if the fit failed
+/// @retval baselineFracCand optimum baseline fraction for this headstage, not limited to the allowed range
+static Function [variable fac, variable baselineFracCand] TP_AutoBaselineFit(string device, variable headstage, WAVE TPResults, WAVE TPs)
 
-	variable idx, pulseLengthMS, tau, baseline, fac, baselineFracCand, needsUpdate
-	variable rangeExceeded, result
+	variable idx, pulseLengthMS, tau, baseline, result
 	string msg
 
 	WAVE TPSettings = GetTPSettings(device)
-
-	WAVE statusHS = DAG_GetChannelState(device, CHANNEL_TYPE_HEADSTAGE)
-
-	Make/D/FREE/N=(NUM_HEADSTAGES) baselineFrac = NaN
 
 	pulseLengthMS = TPSettings[%durationMS][INDEP_HEADSTAGE]
 
@@ -508,37 +507,74 @@ static Function TP_AutoBaseline(string device, variable headstage, WAVE TPResult
 		case TP_BASELINE_FIT_RESULT_TOO_NOISY:
 			TPResults[%AutoTPBaseline][headstage]              = 0
 			TPResults[%AutoTPBaselineRangeExceeded][headstage] = 0
-			return NaN
+			return [NaN, NaN]
 		default:
 			FATAL_ERROR("Unknown return value from TP_AutoFitBaseline")
 	endswitch
 
-	if(fac >= TP_BASELINE_RATIO_LOW && fac <= TP_BASELINE_RATIO_HIGH)
-		TPResults[%AutoTPBaseline][headstage]              = 1
-		TPResults[%AutoTPBaselineRangeExceeded][headstage] = 0
-	else
-		TPResults[%AutoTPBaseline][headstage] = 0
+	// optimum baseline length [ms]: baseline * (fac / TP_BASELINE_RATIO_OPT) = tau / TP_BASELINE_RATIO_OPT
+	baselineFracCand = TP_CalculateBaselineFraction(pulseLengthMS, pulseLengthMS + tau / TP_BASELINE_RATIO_OPT)
 
-		// optimum baseline length [ms]: baseline * (fac / TP_BASELINE_RATIO_OPT) = tau / TP_BASELINE_RATIO_OPT
-		baselineFracCand        = TP_CalculateBaselineFraction(pulseLengthMS, pulseLengthMS + tau / TP_BASELINE_RATIO_OPT)
-		baselineFrac[headstage] = limit(baselineFracCand, TP_BASELINE_FRACTION_LOW, TP_BASELINE_FRACTION_HIGH)
-
-		TPResults[%AutoTPBaselineRangeExceeded][headstage] = (baselineFracCand != baselineFrac[headstage])
-
-		needsUpdate = 1
-	endif
-
-	sprintf msg, "headstage %d, tau %g, baseline %g, baselineFracCand %g, factor %g, QC %s, range exceeded: %s", headstage, tau, baseline, baselineFracCand, fac, ToPassFail(TPResults[%AutoTPBaseline][headstage]), ToTrueFalse(TPResults[%AutoTPBaselineRangeExceeded][headstage])
+	sprintf msg, "headstage %d, tau %g, baseline %g, baselineFracCand %g, factor %g", headstage, tau, baseline, baselineFracCand, fac
 	DEBUGPRINT(msg)
 
-	if(needsUpdate)
-		// now use the maximum of all baselines
-		WAVE baselineFracClean = ZapNaNs(baselineFrac, dontDuplicate = 1)
+	return [fac, baselineFracCand]
+End
 
-		TPSettings[%baselinePerc][INDEP_HEADSTAGE] = RoundNumber(WaveMax(baselineFracClean) * ONE_TO_PERCENT, TP_SET_PRECISION)
+/// @brief Evaluate the baseline of all headstages with a successful fit and adapt the baseline fraction
+///
+/// The baseline fraction is the same for all headstages. If one headstage has a too short baseline, the baseline is
+/// lengthened to the maximum optimum of these headstages. If all headstages have a too long baseline, it is shortened
+/// to the maximum optimum of all. Otherwise at least one headstage is in the desired range and all headstages pass, also
+/// the ones with a longer baseline than they need.
+///
+/// @param device     device
+/// @param TPResults  TP results
+/// @param facs       tau divided by the baseline length per headstage, NaN for headstages without a successful fit
+/// @param candidates optimum baseline fraction per headstage
+static Function TP_AutoBaselineEvaluate(string device, WAVE TPResults, WAVE facs, WAVE candidates)
 
-		DAP_TPSettingsToGUI(device, entry = "baselinePerc")
+	variable numFitted, anyTooShort, allTooLong
+
+	WAVE TPSettings = GetTPSettings(device)
+
+	Make/FREE/N=(NUM_HEADSTAGES) fitted = IsFinite(facs[p])
+	numFitted = Sum(fitted)
+
+	if(numFitted == 0)
+		return NaN
 	endif
+
+	// comparisons with NaN are false
+	Make/FREE/N=(NUM_HEADSTAGES) tooShort = facs[p] > TP_BASELINE_RATIO_HIGH
+	Make/FREE/N=(NUM_HEADSTAGES) tooLong = facs[p] < TP_BASELINE_RATIO_LOW
+	Make/FREE/N=(NUM_HEADSTAGES) inRange = facs[p] >= TP_BASELINE_RATIO_LOW && facs[p] <= TP_BASELINE_RATIO_HIGH
+
+	anyTooShort = Sum(tooShort) > 0
+	allTooLong  = Sum(tooLong) == numFitted
+
+	Make/FREE/N=(NUM_HEADSTAGES) failing
+	if(anyTooShort)
+		failing[] = fitted[p] && !inRange[p]
+	elseif(allTooLong)
+		failing[] = fitted[p]
+	endif
+
+	Make/D/FREE/N=(NUM_HEADSTAGES) limited = limit(candidates[p], TP_BASELINE_FRACTION_LOW, TP_BASELINE_FRACTION_HIGH)
+
+	TPResults[%AutoTPBaseline][0, NUM_HEADSTAGES - 1]              = fitted[q] ? !failing[q] : TPResults[%AutoTPBaseline][q]
+	TPResults[%AutoTPBaselineRangeExceeded][0, NUM_HEADSTAGES - 1] = fitted[q] ? (failing[q] && (candidates[q] != limited[q])) : TPResults[%AutoTPBaselineRangeExceeded][q]
+
+	if(!anyTooShort && !allTooLong)
+		return NaN
+	endif
+
+	// the headstages with a too short baseline, or all if all are too long, determine the new baseline
+	Make/D/FREE/N=(NUM_HEADSTAGES) newFrac = (anyTooShort ? tooShort[p] : fitted[p]) ? limited[p] : NaN
+
+	TPSettings[%baselinePerc][INDEP_HEADSTAGE] = RoundNumber(WaveMax(newFrac) * ONE_TO_PERCENT, TP_SET_PRECISION)
+
+	DAP_TPSettingsToGUI(device, entry = "baselinePerc")
 End
 
 /// @brief Fit the tail of the first TP with an expontential and return it's time constant.
@@ -679,7 +715,7 @@ End
 static Function TP_AutoAmplitudeAndBaseline(string device, WAVE TPResults, variable marker)
 
 	variable i, maximumCurrent, targetVoltage, targetVoltageTol, resistance, voltage, current
-	variable needsUpdate, lastInvocation, curTime, scalar, skipAutoBaseline
+	variable needsUpdate, lastInvocation, curTime, scalar, skipAutoBaseline, fac, baselineFracCand
 	string msg
 
 	NVAR daqRunMode = $GetDataAcqRunMode(device)
@@ -710,6 +746,9 @@ static Function TP_AutoAmplitudeAndBaseline(string device, WAVE TPResults, varia
 
 	WAVE statusHS = DAG_GetChannelState(device, CHANNEL_TYPE_HEADSTAGE)
 
+	Make/D/FREE/N=(NUM_HEADSTAGES) voltages = NaN, facs = NaN, candidates = NaN
+	Make/FREE/N=(NUM_HEADSTAGES) adaptAmplitude = 0
+
 	for(i = 0; i < NUM_HEADSTAGES; i += 1)
 
 		if(!statusHS[i])
@@ -727,22 +766,17 @@ static Function TP_AutoAmplitudeAndBaseline(string device, WAVE TPResults, varia
 		/// all variables holding physical units use plain values without prefixes
 		/// e.g Amps instead of pA
 
-		maximumCurrent = abs(TPSettings[%autoAmpMaxCurrent][i] * PICO_TO_ONE)
-
-		targetVoltage    = TPSettings[%autoAmpVoltage][i] * MILLI_TO_ONE
-		targetVoltageTol = TPSettings[%autoAmpVoltageRange][i] * MILLI_TO_ONE
-
-		resistance = TPResults[%ResistanceSteadyState][i] * MEGA_TO_ONE
+		targetVoltage = TPSettings[%autoAmpVoltage][i] * MILLI_TO_ONE
 
 		if(TestOverrideActive())
 			WAVE overrideResults = GetOverrideResults()
 			WAVE indizes         = ListToNumericWave(GetStringFromWaveNote(overrideResults, "Next unread index [amplitude]"), ",")
 			ASSERT(indizes[i] < DimSize(overrideResults, ROWS), "Invalid index")
-			voltage     = overrideResults[indizes[i]][i][%Voltage]
+			voltages[i] = overrideResults[indizes[i]][i][%Voltage]
 			indizes[i] += 1
 			SetStringInWaveNote(overrideResults, "Next unread index [amplitude]", NumericWaveToList(indizes, ","))
 		else
-			voltage = TPResults[%AutoTPDeltaV][i] * MILLI_TO_ONE
+			voltages[i] = TPResults[%AutoTPDeltaV][i] * MILLI_TO_ONE
 		endif
 
 		skipAutoBaseline = 0
@@ -764,47 +798,73 @@ static Function TP_AutoAmplitudeAndBaseline(string device, WAVE TPResults, varia
 
 		if(skipAutoBaseline)
 			TPResults[%AutoTPAmplitude][i] = 0
-		else
-			TP_AutoBaseline(device, i, TPResults, TPs)
 
-			ASSERT(IsFinite(TPResults[%AutoTPBaseline][i]), "Unexpected AutoTPBaseline result")
-
-			if(!TPResults[%AutoTPBaseline][i])
-				// only adapt amplitude once the baseline passes
-				continue
-			endif
-
-			if(abs(targetVoltage - voltage) < targetVoltageTol)
-				TPResults[%AutoTPAmplitude][i] = 1
-				sprintf msg, "headstage %d has passing auto TP amplitude", i
-				DEBUGPRINT(msg)
-				continue
-			endif
-
-			// Auto TP amplitude always fails when we get here
-			TPResults[%AutoTPAmplitude][i] = 0
-
-			if(!isFinite(resistance))
-				printf "Headstage %d: Can not apply auto TP amplitude as the measured resistance is non-finite.\r", i
-				continue
-			endif
-
-			scalar = TPSettings[%autoTPPercentage][INDEP_HEADSTAGE] * PERCENT_TO_ONE
-
-			current = (targetVoltage - voltage) / resistance
-
-			sprintf msg, "headstage %d: current  %g, targetVoltage %g, resistance %g, scalar %g\r", i, current, targetVoltage, resistance, scalar
+			sprintf msg, "headstage %d has failing auto TP amplitude and will use a new IC amplitude of %g", i, TPSettings[%amplitudeIC][i]
 			DEBUGPRINT(msg)
 
-			current = TPSettings[%amplitudeIC][i] * PICO_TO_ONE + current * scalar
-
-			if(abs(current) > maximumCurrent)
-				printf "Headstage %d: Not applying new amplitude of %.0W0PA as that would exceed the maximum allowed current of %.0W0PA.\r", i, current, maximumCurrent
-				continue
-			endif
-
-			TPSettings[%amplitudeIC][i] = RoundNumber(current * ONE_TO_PICO, TP_SET_PRECISION)
+			continue
 		endif
+
+		[fac, baselineFracCand] = TP_AutoBaselineFit(device, i, TPResults, TPs)
+		facs[i]                 = fac
+		candidates[i]           = baselineFracCand
+		adaptAmplitude[i]       = 1
+	endfor
+
+	TP_AutoBaselineEvaluate(device, TPResults, facs, candidates)
+
+	for(i = 0; i < NUM_HEADSTAGES; i += 1)
+
+		if(!adaptAmplitude[i])
+			continue
+		endif
+
+		ASSERT(IsFinite(TPResults[%AutoTPBaseline][i]), "Unexpected AutoTPBaseline result")
+
+		if(!TPResults[%AutoTPBaseline][i])
+			// only adapt amplitude once the baseline passes
+			continue
+		endif
+
+		maximumCurrent = abs(TPSettings[%autoAmpMaxCurrent][i] * PICO_TO_ONE)
+
+		targetVoltage    = TPSettings[%autoAmpVoltage][i] * MILLI_TO_ONE
+		targetVoltageTol = TPSettings[%autoAmpVoltageRange][i] * MILLI_TO_ONE
+
+		resistance = TPResults[%ResistanceSteadyState][i] * MEGA_TO_ONE
+
+		voltage = voltages[i]
+
+		if(abs(targetVoltage - voltage) < targetVoltageTol)
+			TPResults[%AutoTPAmplitude][i] = 1
+			sprintf msg, "headstage %d has passing auto TP amplitude", i
+			DEBUGPRINT(msg)
+			continue
+		endif
+
+		// Auto TP amplitude always fails when we get here
+		TPResults[%AutoTPAmplitude][i] = 0
+
+		if(!isFinite(resistance))
+			printf "Headstage %d: Can not apply auto TP amplitude as the measured resistance is non-finite.\r", i
+			continue
+		endif
+
+		scalar = TPSettings[%autoTPPercentage][INDEP_HEADSTAGE] * PERCENT_TO_ONE
+
+		current = (targetVoltage - voltage) / resistance
+
+		sprintf msg, "headstage %d: current  %g, targetVoltage %g, resistance %g, scalar %g\r", i, current, targetVoltage, resistance, scalar
+		DEBUGPRINT(msg)
+
+		current = TPSettings[%amplitudeIC][i] * PICO_TO_ONE + current * scalar
+
+		if(abs(current) > maximumCurrent)
+			printf "Headstage %d: Not applying new amplitude of %.0W0PA as that would exceed the maximum allowed current of %.0W0PA.\r", i, current, maximumCurrent
+			continue
+		endif
+
+		TPSettings[%amplitudeIC][i] = RoundNumber(current * ONE_TO_PICO, TP_SET_PRECISION)
 
 		sprintf msg, "headstage %d has failing auto TP amplitude and will use a new IC amplitude of %g", i, TPSettings[%amplitudeIC][i]
 		DEBUGPRINT(msg)
