@@ -670,14 +670,44 @@ static Function TestOperationButterworth()
 		PASS()
 	endtry
 
-	Make/FREE/D refData = {0, 0.863870777482797, 0.235196115045368, 0.692708791122301, 0.359757805059761, 0.602060073208013, 0.425726643942363, 0.554051807855231}
+	// no x scaling
 	str = "butterworth([0,1,0,1,0,1,0,1], 90E3, 100E3, 2)"
+	try
+		WAVE output = SFE_ExecuteFormula(str, win, singleResult = 1, useVariables = 0)
+		FAIL()
+	catch
+		PASS()
+	endtry
+
+	// cutoff at the Nyquist frequency of 100 kHz
+	str = "butterworth(setscale([0,1,0,1,0,1,0,1], x, 0, 0.005, ms), 90E3, 100E3, 2)"
+	try
+		WAVE output = SFE_ExecuteFormula(str, win, singleResult = 1, useVariables = 0)
+		FAIL()
+	catch
+		PASS()
+	endtry
+
+	Make/FREE/D refData = {0, 0.875410619239228, 0.21705095059357, 0.715413289962828, 0.332820701504678, 0.633856678105812, 0.387980568216492, 0.598995432662503}
+
+	// sampled at 200 kHz
+	str = "butterworth(setscale([0,1,0,1,0,1,0,1], x, 0, 0.005, ms), 90E3, 99E3, 2)"
 	WAVE output = SFE_ExecuteFormula(str, win, singleResult = 1, useVariables = 0)
 	REQUIRE_EQUAL_WAVES(refData, output, mode = WAVE_DATA, tol = 1E-9)
 	WAVE/WAVE dataRef = SFE_ExecuteFormula(str, win, useVariables = 0)
 	dataType = JWN_GetStringFromWaveNote(dataRef, SF_META_DATATYPE)
 	strRef   = SF_DATATYPE_BUTTERWORTH
 	CHECK_EQUAL_STR(strRef, dataType)
+
+	// x scaling in s
+	str = "butterworth(setscale([0,1,0,1,0,1,0,1], x, 0, 5e-6, s), 90E3, 99E3, 2)"
+	WAVE output = SFE_ExecuteFormula(str, win, singleResult = 1, useVariables = 0)
+	CHECK_EQUAL_WAVES(refData, output, mode = WAVE_DATA, tol = 1E-9)
+
+	// sampled at 50 kHz, the same cutoffs relative to the sampling frequency give the same result
+	str = "butterworth(setscale([0,1,0,1,0,1,0,1], x, 0, 0.02, ms), 22.5E3, 24.75E3, 2)"
+	WAVE output = SFE_ExecuteFormula(str, win, singleResult = 1, useVariables = 0)
+	CHECK_EQUAL_WAVES(refData, output, mode = WAVE_DATA, tol = 1E-9)
 End
 
 static Function TestOperationSelChannels()
