@@ -2761,4 +2761,12 @@ static Function PAT_ImagePlotSortOrder()
 	endfor
 End
 
+static Function PAT_PulseLengthIsMinimumWithoutLastPulse()
+
+	Make/FREE/D pulseInfos = {{10, 5, 8, 2}}
+	SetDimLabel COLS, 0, Length, pulseInfos
+
+	CHECK_EQUAL_VAR(MIES_PA#PA_GetPulseLength(pulseInfos, 0, 100, 0), 5)
+End
+
 #endif // AUTOMATED_TESTING
