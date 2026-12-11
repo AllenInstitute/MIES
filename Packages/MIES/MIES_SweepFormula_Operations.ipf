@@ -969,14 +969,38 @@ Function/WAVE SFO_OperationButterworth(STRUCT SF_ExecutionData &exd)
 	return SFH_GetOutputForExecutor(output, exd.graph, SF_OP_BUTTERWORTH, clear = input)
 End
 
+/// @brief Return the sampling frequency in Hz of the rows of input from its x scaling in ms or s
+static Function SFO_GetSamplingFrequency(WAVE input)
+
+	string unit
+
+	unit = WaveUnits(input, ROWS)
+	strswitch(unit)
+		case "ms":
+			return 1 / (DimDelta(input, ROWS) * MILLI_TO_ONE)
+		case "s":
+			return 1 / DimDelta(input, ROWS)
+		default:
+			SFH_FATAL_ERROR("butterworth requires data with an x scaling in ms or s, but the x unit is \"" + unit + "\".")
+	endswitch
+End
+
 static Function/WAVE SFO_OperationButterworthImpl(WAVE/Z input, variable lowPassCutoff, variable highPassCutoff, variable order)
+
+	variable samplingFrequency
+	string   msg
 
 	if(!WaveExists(input))
 		return $""
 	endif
 
 	SFH_ASSERT(IsNumericWave(input), "butterworth requires numeric input data.")
-	FilterIIR/HI=(highPassCutoff / WAVEBUILDER_MIN_SAMPINT_HZ)/LO=(lowPassCutoff / WAVEBUILDER_MIN_SAMPINT_HZ)/ORD=(order)/DIM=(ROWS) input
+
+	samplingFrequency = SFO_GetSamplingFrequency(input)
+	sprintf msg, "butterworth requires cutoff frequencies below the Nyquist frequency of the data (%g Hz).", samplingFrequency / 2
+	SFH_ASSERT(lowPassCutoff < (samplingFrequency / 2) && highPassCutoff < (samplingFrequency / 2), msg)
+
+	FilterIIR/HI=(highPassCutoff / samplingFrequency)/LO=(lowPassCutoff / samplingFrequency)/ORD=(order)/DIM=(ROWS) input
 	SFH_ASSERT(V_flag == 0, "FilterIIR returned error")
 
 	return input
@@ -1121,6 +1145,38 @@ Function/WAVE SFO_OperationDerivative(STRUCT SF_ExecutionData &exd)
 	return SFH_GetOutputForExecutor(output, exd.graph, SF_OP_DERIVATIVE, clear = input)
 End
 
+/// @brief Return the data unit of the derivative of input along rows, e.g. `mV/ms`
+static Function/S SFO_GetDerivativeDataUnit(WAVE input)
+
+	string dataUnit, xUnit
+
+	dataUnit = WaveUnits(input, -1)
+	xUnit    = WaveUnits(input, ROWS)
+
+	if(IsEmpty(xUnit))
+		return dataUnit
+	endif
+
+	return SelectString(IsEmpty(dataUnit), dataUnit, "1") + "/" + xUnit
+End
+
+/// @brief Return the data unit of the integral of input along rows, e.g. `mV*ms`
+static Function/S SFO_GetIntegralDataUnit(WAVE input)
+
+	string dataUnit, xUnit
+
+	dataUnit = WaveUnits(input, -1)
+	xUnit    = WaveUnits(input, ROWS)
+
+	if(IsEmpty(xUnit))
+		return dataUnit
+	elseif(IsEmpty(dataUnit))
+		return xUnit
+	endif
+
+	return dataUnit + "*" + xUnit
+End
+
 static Function/WAVE SFO_OperationDerivativeImpl(WAVE/Z input)
 
 	if(!WaveExists(input))
@@ -1132,7 +1188,7 @@ static Function/WAVE SFO_OperationDerivativeImpl(WAVE/Z input)
 	WAVE out = NewFreeWave(IGOR_TYPE_64BIT_FLOAT, 0)
 	Differentiate/DIM=(ROWS) input/D=out
 	CopyScales input, out
-	SetScale/P x, DimOffset(out, ROWS), DimDelta(out, ROWS), "d/dx", out
+	SetScale d, 0, 0, SFO_GetDerivativeDataUnit(input), out
 
 	return out
 End
@@ -1466,7 +1522,7 @@ static Function/WAVE SFO_OperationIntegrateImpl(WAVE/Z input)
 	WAVE out = NewFreeWave(IGOR_TYPE_64BIT_FLOAT, 0)
 	Integrate/METH=1/DIM=(ROWS) input/D=out
 	CopyScales input, out
-	SetScale/P x, DimOffset(out, ROWS), DimDelta(out, ROWS), "dx", out
+	SetScale d, 0, 0, SFO_GetIntegralDataUnit(input), out
 
 	return out
 End

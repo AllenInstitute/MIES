@@ -2640,3 +2640,24 @@ static Function/WAVE ValidAutobiasTargetV()
 
 	return wv
 End
+
+static Function/WAVE DerivativeIntegralUnit(string dataUnit, string xUnit, string derivativeUnit, string integralUnit)
+
+	Make/FREE/T wv = {dataUnit, xUnit, derivativeUnit, integralUnit}
+	SetDimensionLabels(wv, "data;x;derivative;integral", ROWS)
+
+	return wv
+End
+
+static Function/WAVE DerivativeIntegralUnits()
+
+	Make/FREE/WAVE/N=4 wv
+	wv[0] = DerivativeIntegralUnit("mV", "ms", "mV/ms", "mV*ms")
+	wv[1] = DerivativeIntegralUnit("", "ms", "1/ms", "ms")
+	wv[2] = DerivativeIntegralUnit("mV", "", "mV", "mV")
+	wv[3] = DerivativeIntegralUnit("", "", "", "")
+
+	SetDimensionLabels(wv, "DataAndX;OnlyX;OnlyData;None", ROWS)
+
+	return wv
+End
