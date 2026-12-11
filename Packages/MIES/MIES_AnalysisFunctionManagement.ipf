@@ -14,7 +14,7 @@
 /// @return Valid analysis function return types, zero otherwise, see also @ref AnalysisFunctionReturnTypes
 Function AFM_CallAnalysisFunctions(string device, variable eventType)
 
-	variable i, valid_f1, valid_f2, valid_f3, ret, DAC, sweepsInSet, hwIsSutter, err
+	variable i, valid_f1, valid_f2, valid_f3, ret, DAC, hwIsSutter, err
 	variable realDataLengthAD, realDataLengthDA, sweepNo, fifoPositionAD, fifoPositionDA, sampleIntDA, sampleIntAD
 	string func, msg
 	STRUCT AnalysisFunction_V3 s
@@ -161,7 +161,7 @@ Function AFM_CallAnalysisFunctions(string device, variable eventType)
 				s.sampleIntervalDA    = sampleIntDA
 				s.sampleIntervalAD    = sampleIntAD
 				s.sweepNo             = sweepNo
-				s.sweepsInSet         = sweepsInSet
+				s.sweepsInSet         = IDX_NumberOfSweepsInSet(allSetNames[DAC])
 				s.params              = analysisFunctions[i][ANALYSIS_FUNCTION_PARAMS]
 
 				ret = f3(device, s); AbortOnRTE
