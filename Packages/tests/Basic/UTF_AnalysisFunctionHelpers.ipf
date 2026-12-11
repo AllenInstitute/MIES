@@ -789,6 +789,166 @@ End
 /// END AFH_GetListOfAnalysisParams
 /// @}
 
+/// BEGIN PSQ_SearchForSpikesIncrementally
+/// @{
+
+// UTF_TD_GENERATOR DataGenerators#SpikeSearchNumbersOfSpikes
+static Function SpikeSearchIncrementally([variable var])
+
+	variable numberOfSpikesReq, acquiredEnd, numFoundRef, numFound, spikeStart, last, index
+	variable headstage = 1
+	variable first     = 20
+	variable step      = 7.5
+
+	numberOfSpikesReq = var
+
+	// AD baseline with a spike of two points, whose first point is the end of a step, so that the box smoothing of
+	// its rising edge differs as long as the next point is not acquired, and with spikes of 1 ms, where a step ends
+	// shortly after the rising edge of the spike at 49.94 ms, so that the next step searches it again, and another
+	// step ends at the rising edge of the spike at 80 ms
+	Make/FREE/D/N=10000 ad = -60
+	SetScale/P x, 0, 0.02, "ms", ad
+	index                = ScaleToIndex(ad, first + 3 * step, ROWS)
+	ad[index, index + 1] = 100
+	Make/FREE/D spikeStarts = {49.94, 80, 120, 160}
+	for(spikeStart : spikeStarts)
+		ad[ScaleToIndex(ad, spikeStart, ROWS), ScaleToIndex(ad, spikeStart + 1, ROWS)] = 20
+	endfor
+	last = IndexToScale(ad, DimSize(ad, ROWS) - 1, ROWS)
+
+	// state of a new sweep, see DC_Configure()
+	KillOrMoveToTrash(wv = GetAnalysisFuncSpikeSearchState(device))
+	KillOrMoveToTrash(wv = GetAnalysisFuncSpikeSearchPositions(device))
+
+	// one search over all data after the sweep
+	[WAVE state, WAVE positions] = MIES_PSQ#PSQ_PrepareSpikeSearchState(device, headstage, PSQ_RAMP, first, PSQ_SPIKE_LEVEL, numberOfSpikesReq)
+	numFoundRef                  = MIES_PSQ#PSQ_SearchForSpikesIncrementally(ad, state, positions, headstage, first, last, PSQ_SPIKE_LEVEL, numberOfSpikesReq)
+	CHECK_EQUAL_VAR(numFoundRef, min(numberOfSpikesReq, DimSize(spikeStarts, ROWS) + 1))
+	Duplicate/FREE/R=[0, numFoundRef - 1][headstage] positions, positionsRef
+
+	// the same data acquired step by step in the next sweep, before which DC_Configure() clears the state
+	KillOrMoveToTrash(wv = state)
+	KillOrMoveToTrash(wv = positions)
+	[WAVE state, WAVE positions] = MIES_PSQ#PSQ_PrepareSpikeSearchState(device, headstage, PSQ_RAMP, first, PSQ_SPIKE_LEVEL, numberOfSpikesReq)
+
+	// nothing acquired at fifo position zero, nothing to search up to the start and too few points after the start
+	Make/FREE/D acquiredEnds = {-DimDelta(ad, ROWS), 0, first, first + DimDelta(ad, ROWS), first + 2 * DimDelta(ad, ROWS), first + 4 * DimDelta(ad, ROWS)}
+	for(acquiredEnd : acquiredEnds)
+		Duplicate/FREE ad, acquired
+		if(acquiredEnd < 0)
+			acquired[] = NaN
+		else
+			acquired[ScaleToIndex(acquired, acquiredEnd, ROWS) + 1, Inf] = NaN
+		endif
+
+		numFound = MIES_PSQ#PSQ_SearchForSpikesIncrementally(acquired, state, positions, headstage, first, min(last, acquiredEnd - DimDelta(acquired, ROWS)), PSQ_SPIKE_LEVEL, numberOfSpikesReq)
+		CHECK_NO_RTE()
+		CHECK_EQUAL_VAR(numFound, 0)
+		CHECK_EQUAL_VAR(state[headstage][%SearchedUntil], NaN)
+	endfor
+
+	for(acquiredEnd = first + step; acquiredEnd < last; acquiredEnd += step)
+		Duplicate/FREE ad, acquired
+		acquired[ScaleToIndex(acquired, acquiredEnd, ROWS) + 1, Inf] = NaN
+
+		numFound = MIES_PSQ#PSQ_SearchForSpikesIncrementally(acquired, state, positions, headstage, first, min(last, acquiredEnd - DimDelta(acquired, ROWS)), PSQ_SPIKE_LEVEL, numberOfSpikesReq)
+		if(numFound >= numberOfSpikesReq)
+			break
+		endif
+	endfor
+
+	CHECK_EQUAL_VAR(numFound, numFoundRef)
+	Duplicate/FREE/R=[0, numFound - 1][headstage] positions, positionsIncremental
+	CHECK_EQUAL_WAVES(positionsIncremental, positionsRef, mode = WAVE_DATA)
+End
+
+static Function SpikeSearchIncrementallyNonVC()
+
+	variable acquiredEnd, numFound, spikeStart, last
+	variable headstage = 1
+	variable first     = 20
+	variable step      = 7.5
+	variable level     = 0
+
+	// AD baseline with spikes of 1 ms, a step ends shortly after the rising edge of the spike at 49.94 ms, so that the
+	// next step searches it again, and another step ends at the rising edge of the spike at 80 ms
+	Make/FREE/D/N=10000 ad = -60
+	SetScale/P x, 0, 0.02, "ms", ad
+	Make/FREE/D spikeStarts = {49.94, 80, 120, 160}
+	for(spikeStart : spikeStarts)
+		ad[ScaleToIndex(ad, spikeStart, ROWS), ScaleToIndex(ad, spikeStart + 1, ROWS)] = 20
+	endfor
+	last = IndexToScale(ad, DimSize(ad, ROWS) - 1, ROWS)
+
+	// one search over all data
+	Duplicate/FREE/R=(first, last) ad, chunk
+	WAVE positionsRef = PA_SpikePositionsForNonVC(chunk, level)
+	CHECK_EQUAL_VAR(DimSize(positionsRef, ROWS), DimSize(spikeStarts, ROWS))
+
+	// the same data acquired step by step during the sweep, before which DC_Configure() clears the state
+	KillOrMoveToTrash(wv = GetAnalysisFuncSpikeSearchState(device))
+	KillOrMoveToTrash(wv = GetAnalysisFuncSpikeSearchPositions(device))
+	[WAVE state, WAVE positions] = MIES_PSQ#PSQ_PrepareSpikeSearchState(device, headstage, PSQ_CHIRP, first, level, Inf)
+
+	for(acquiredEnd = first + step; acquiredEnd < last; acquiredEnd += step)
+		Duplicate/FREE ad, acquired
+		acquired[ScaleToIndex(acquired, acquiredEnd, ROWS) + 1, Inf] = NaN
+
+		numFound = MIES_PSQ#PSQ_SearchForSpikesIncrementallyNonVC(acquired, state, positions, headstage, first, acquiredEnd - DimDelta(acquired, ROWS), level)
+		CHECK_NO_RTE()
+	endfor
+
+	// all data acquired
+	numFound = MIES_PSQ#PSQ_SearchForSpikesIncrementallyNonVC(ad, state, positions, headstage, first, last, level)
+
+	CHECK_EQUAL_VAR(numFound, DimSize(positionsRef, ROWS))
+	Duplicate/FREE/R=[0, numFound - 1][headstage] positions, positionsIncremental
+	Redimension/N=(-1, 0) positionsIncremental
+	CHECK_EQUAL_WAVES(positionsIncremental, positionsRef, mode = WAVE_DATA)
+End
+
+// UTF_TD_GENERATOR DataGenerators#SpikeSearchShortChunks
+static Function SpikeSearchIncrementallyNonVCShortChunk([WAVE wv])
+
+	variable last, i, numFound
+	variable headstage   = 1
+	variable first       = 20
+	variable acquiredEnd = 50
+	variable level       = 0
+
+	// AD baseline with the parts above the level in the chunk after acquiredEnd
+	Make/FREE/D/N=10000 ad = -60
+	SetScale/P x, 0, 0.02, "ms", ad
+	for(i = 1; i < DimSize(wv, ROWS); i += 2)
+		ad[ScaleToIndex(ad, acquiredEnd + wv[i], ROWS), ScaleToIndex(ad, acquiredEnd + wv[i + 1], ROWS)] = 20
+	endfor
+	last = acquiredEnd + wv[0]
+
+	// one search over all data
+	Duplicate/FREE/R=(first, last) ad, chunk
+	WAVE positionsRef = PA_SpikePositionsForNonVC(chunk, level)
+	CHECK_EQUAL_VAR(DimSize(positionsRef, ROWS), 1)
+
+	// the data up to acquiredEnd acquired during the sweep, before which DC_Configure() clears the state
+	KillOrMoveToTrash(wv = GetAnalysisFuncSpikeSearchState(device))
+	KillOrMoveToTrash(wv = GetAnalysisFuncSpikeSearchPositions(device))
+	[WAVE state, WAVE positions] = MIES_PSQ#PSQ_PrepareSpikeSearchState(device, headstage, PSQ_CHIRP, first, level, Inf)
+
+	Duplicate/FREE ad, acquired
+	acquired[ScaleToIndex(acquired, acquiredEnd, ROWS) + 1, Inf] = NaN
+	numFound                                                     = MIES_PSQ#PSQ_SearchForSpikesIncrementallyNonVC(acquired, state, positions, headstage, first, acquiredEnd, level)
+	CHECK_EQUAL_VAR(numFound, 0)
+
+	// the short last chunk, the position differs by rounding as the chunk starts elsewhere
+	numFound = MIES_PSQ#PSQ_SearchForSpikesIncrementallyNonVC(ad, state, positions, headstage, first, last, level)
+
+	CHECK_EQUAL_VAR(numFound, 1)
+	CHECK_CLOSE_VAR(positions[0][headstage], positionsRef[0])
+End
+
+/// END PSQ_SearchForSpikesIncrementally
+/// @}
+
 /// BEGIN AFH_GetHeadstageFromActiveADC
 /// @{
 

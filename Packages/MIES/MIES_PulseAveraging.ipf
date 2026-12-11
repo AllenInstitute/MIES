@@ -2495,11 +2495,30 @@ End
 /// @brief Calculate the number of spikes in the given wave for IC and I=0 data
 threadsafe Function/WAVE PA_SpikePositionsForNonVC(WAVE wv, variable failedPulsesLevel)
 
-	variable numLevels, maxNumLevels, numSpikes
+	[WAVE spikePositions, variable unpairedLevel] = PA_SpikePositionsAndUnpairedLevelForNonVC(wv, failedPulsesLevel)
+
+	return spikePositions
+End
+
+/// @brief Calculate the spike positions in the given wave for IC and I=0 data
+///
+/// A spike lies between a level crossing and the next one.
+///
+/// @param wv                AD data
+/// @param failedPulsesLevel level of the spike search
+/// @param maxNumLevels      [optional, defaults to two per ms, but at least one] maximum number of level crossings
+///
+/// @retval spikePositions positions of the spikes in the wave's row units
+/// @retval unpairedLevel  position of the last level crossing if it has no next crossing in the wave, NaN otherwise
+threadsafe Function [WAVE/D spikePositions, variable unpairedLevel] PA_SpikePositionsAndUnpairedLevelForNonVC(WAVE wv, variable failedPulsesLevel, [variable maxNumLevels])
+
+	variable numLevels, numSpikes
 	variable first, last, i, idx
 
-	// allow at most 1 pulse per ms, but at least 1
-	maxNumLevels = max(1, round(DimSize(wv, ROWS) * DimDelta(wv, ROWS)) * 2)
+	if(ParamIsDefault(maxNumLevels))
+		// allow at most 1 pulse per ms, but at least 1
+		maxNumLevels = max(1, round(DimSize(wv, ROWS) * DimDelta(wv, ROWS)) * 2)
+	endif
 	WAVE/Z levels = FindLevelWrapper(wv, failedPulsesLevel, FINDLEVEL_EDGE_BOTH, FINDLEVEL_MODE_MULTI, \
 	                                 maxNumLevels = maxNumLevels)
 
@@ -2509,8 +2528,11 @@ threadsafe Function/WAVE PA_SpikePositionsForNonVC(WAVE wv, variable failedPulse
 	numLevels = str2num(GetDimLabel(levels, ROWS, 0))
 	ASSERT_TS(IsFinite(numLevels), "Number of levels is not finite")
 
+	unpairedLevel = NaN
+
 	if(IsOdd(numLevels))
 		// throw away the last level
+		unpairedLevel = levels[numLevels - 1]
 		Redimension/N=(1, --numLevels) levels
 	endif
 
@@ -2538,7 +2560,7 @@ threadsafe Function/WAVE PA_SpikePositionsForNonVC(WAVE wv, variable failedPulse
 	numSpikes = idx
 	Redimension/N=(numSpikes) spikePositions
 
-	return spikePositions
+	return [spikePositions, unpairedLevel]
 End
 
 threadsafe static Function PA_PulseHasFailed(WAVE pulseWave, WAVE noteWave, STRUCT PulseAverageSettings &s)
