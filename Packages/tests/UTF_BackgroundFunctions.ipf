@@ -276,6 +276,25 @@ Function StopTP_IGNORE(STRUCT WMBackgroundStruct &s)
 	return 1
 End
 
+/// @brief Raise a Sutter acquisition error once the data acquisition or the test pulse runs
+Function SetSutterAcquisitionError_IGNORE(STRUCT WMBackgroundStruct &s)
+
+	SVAR   devices = $GetLockedDevices()
+	string device  = StringFromList(0, devices)
+
+	NVAR dataAcqRunMode = $GetDataAcqRunMode(device)
+	NVAR tpRunMode      = $GetTestpulseRunMode(device)
+
+	if(dataAcqRunMode == DAQ_NOT_RUNNING && tpRunMode == TEST_PULSE_NOT_RUNNING)
+		return 0
+	endif
+
+	NVAR err = $GetSU_AcquisitionError(device)
+	err = 1
+
+	return 1
+End
+
 Function StartAcq_IGNORE(STRUCT WMBackgroundStruct &s)
 
 	SVAR   devices = $GetLockedDevices()
