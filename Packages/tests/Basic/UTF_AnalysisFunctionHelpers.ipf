@@ -872,3 +872,40 @@ End
 
 /// END PSQ_DeterminePulseDurationFinder
 /// @}
+
+static Function AddRheobaseSweep(variable sweepNo, variable setQC, variable pulseDuration, variable spikeDetected)
+
+	string key
+
+	key = CreateAnaFuncLBNKey(PSQ_RHEOBASE, PSQ_FMT_LBN_SET_PASS)
+	ED_AddEntryToLabnotebook(device, key, {NaN, NaN, NaN, NaN, NaN, NaN, NaN, NaN, setQC}, unit = LABNOTEBOOK_BINARY_UNIT, overrideSweepNo = sweepNo)
+
+	key = CreateAnaFuncLBNKey(PSQ_RHEOBASE, PSQ_FMT_LBN_PULSE_DUR)
+	ED_AddEntryToLabnotebook(device, key, {pulseDuration, NaN, NaN, NaN, NaN, NaN, NaN, NaN, NaN}, unit = "ms", overrideSweepNo = sweepNo)
+
+	key = CreateAnaFuncLBNKey(PSQ_RHEOBASE, PSQ_FMT_LBN_SPIKE_DETECT)
+	ED_AddEntryToLabnotebook(device, key, {spikeDetected, NaN, NaN, NaN, NaN, NaN, NaN, NaN, NaN}, unit = LABNOTEBOOK_BINARY_UNIT, overrideSweepNo = sweepNo)
+
+	// every sweep is its own SCI
+	Make/FREE/D/N=(1, 1, LABNOTEBOOK_LAYER_COUNT) values = NaN
+	Make/T/FREE/N=(3, 1, 1) keys
+
+	values[0][0][0] = GetUniqueInteger()
+	keys[0][0][0]   = STIMSET_ACQ_CYCLE_ID_KEY
+	keys[2][0][0]   = "1"
+
+	ED_AddEntriesToLabnotebook(values, keys, sweepNo, device, DATA_ACQUISITION_MODE)
+End
+
+static Function LastPassingLongRheobaseSweepAfterShortPulse()
+
+	variable sweepNo
+
+	AddRheobaseSweep(0, 1, 1000, 1)
+	AddRheobaseSweep(1, 0, 1000, 1)
+	// newer passing SCI with too short pulses
+	AddRheobaseSweep(2, 1, 3, 1)
+
+	sweepNo = MIES_PSQ#PSQ_GetLastPassingLongRHSweep(device, 0, 500)
+	CHECK_EQUAL_VAR(sweepNo, 0)
+End
