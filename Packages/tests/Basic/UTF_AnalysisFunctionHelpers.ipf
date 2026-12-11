@@ -872,3 +872,35 @@ End
 
 /// END PSQ_DeterminePulseDurationFinder
 /// @}
+
+static Function AddFastRheoEstimateSweep(variable sweepNo, variable setQC, variable pulseDuration)
+
+	string key
+
+	key = CreateAnaFuncLBNKey(MSQ_FAST_RHEO_EST, MSQ_FMT_LBN_SET_PASS)
+	ED_AddEntryToLabnotebook(device, key, {NaN, NaN, NaN, NaN, NaN, NaN, NaN, NaN, setQC}, unit = LABNOTEBOOK_BINARY_UNIT, overrideSweepNo = sweepNo)
+
+	key = CreateAnaFuncLBNKey(MSQ_FAST_RHEO_EST, MSQ_FMT_LBN_PULSE_DUR)
+	ED_AddEntryToLabnotebook(device, key, {pulseDuration, NaN, NaN, NaN, NaN, NaN, NaN, NaN, NaN}, unit = "ms", overrideSweepNo = sweepNo)
+
+	// every sweep is its own SCI
+	Make/FREE/D/N=(1, 1, LABNOTEBOOK_LAYER_COUNT) values = NaN
+	Make/T/FREE/N=(3, 1, 1) keys
+
+	values[0][0][0] = GetUniqueInteger()
+	keys[0][0][0]   = STIMSET_ACQ_CYCLE_ID_KEY
+	keys[2][0][0]   = "1"
+
+	ED_AddEntriesToLabnotebook(values, keys, sweepNo, device, DATA_ACQUISITION_MODE)
+End
+
+static Function LastPassingLongFastRheoEstimateSkipsFailingSets()
+
+	variable sweepNo
+
+	AddFastRheoEstimateSweep(0, 1, 1000)
+	AddFastRheoEstimateSweep(1, 0, 1000)
+
+	sweepNo = MIES_MSQ#MSQ_GetLastPassingLongRHSweep(device, 0)
+	CHECK_EQUAL_VAR(sweepNo, 0)
+End

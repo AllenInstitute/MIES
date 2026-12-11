@@ -913,6 +913,19 @@ Function MSQ_FastRheoEst(string device, STRUCT AnalysisFunction_V3 &s)
 	return NaN
 End
 
+/// @brief Return the truth that MSQ_DaScale() uses fake values instead of the results of the fast rheo estimate
+///
+/// Tests can use the real results with the entry `UseFastRheoEstimateResults` in the JSON wave note of the override
+/// results.
+static Function MSQ_DS_UseFakeFastRheoEstimate()
+
+	if(!TestOverrideActive())
+		return 0
+	endif
+
+	return JWN_GetNumberFromWaveNote(GetOverrideResults(), "UseFastRheoEstimateResults") != 1
+End
+
 /// @brief Return the DAScale offset [pA] for MSQ_DaScale()
 ///
 /// @return wave with #LABNOTEBOOK_LAYER_COUNT entries, each holding the final DA Scale entry
@@ -923,7 +936,7 @@ static Function/WAVE MSQ_DS_GetDAScaleOffset(string device, variable headstage)
 
 	WAVE values = LBN_GetNumericWave()
 
-	if(TestOverrideActive())
+	if(MSQ_DS_UseFakeFastRheoEstimate())
 		values[] = MSQ_DS_OFFSETSCALE_FAKE
 		return values
 	endif
@@ -951,30 +964,34 @@ End
 /// @return existing sweep number or -1 in case no such sweep could be found
 static Function MSQ_GetLastPassingLongRHSweep(string device, variable headstage)
 
-	string key
-	variable i, numEntries, sweepNo, sweepCol
+	string setPassKey, pulseDurKey
+	variable i, numEntries, sweepNo
 
-	if(TestOverrideActive())
+	if(MSQ_DS_UseFakeFastRheoEstimate())
 		return MSQ_DS_SWEEP_FAKE
 	endif
 
 	WAVE numericalValues = GetLBNumericalValues(device)
 
-	// rheobase sweeps passing
-	key = CreateAnaFuncLBNKey(MSQ_FAST_RHEO_EST, MSQ_FMT_LBN_SET_PASS, query = 1)
-	WAVE/Z sweeps = GetSweepsWithSetting(numericalValues, key)
+	setPassKey  = CreateAnaFuncLBNKey(MSQ_FAST_RHEO_EST, MSQ_FMT_LBN_SET_PASS, query = 1)
+	pulseDurKey = CreateAnaFuncLBNKey(MSQ_FAST_RHEO_EST, MSQ_FMT_LBN_PULSE_DUR, query = 1)
+
+	// all sweeps with a set QC entry, passing or not
+	WAVE/Z sweeps = GetSweepsWithSetting(numericalValues, setPassKey)
 
 	if(!WaveExists(sweeps))
 		return -1
 	endif
 
-	// pulse duration
-	key = CreateAnaFuncLBNKey(MSQ_FAST_RHEO_EST, MSQ_FMT_LBN_PULSE_DUR, query = 1)
-
 	numEntries = DimSize(sweeps, ROWS)
 	for(i = numEntries - 1; i >= 0; i -= 1)
 		sweepNo = sweeps[i]
-		WAVE/Z setting = GetLastSettingSCI(numericalValues, sweepNo, key, headstage, UNKNOWN_MODE)
+
+		if(GetLastSettingIndep(numericalValues, sweepNo, setPassKey, UNKNOWN_MODE) != 1)
+			continue
+		endif
+
+		WAVE/Z setting = GetLastSettingSCI(numericalValues, sweepNo, pulseDurKey, headstage, UNKNOWN_MODE)
 
 		if(WaveExists(setting) && setting[headstage] > 500)
 			return sweepNo
@@ -1107,10 +1124,15 @@ Function MSQ_DAScale(string device, STRUCT AnalysisFunction_V3 &s)
 
 			for(i = 0; i < NUM_HEADSTAGES; i += 1)
 
-				if(TestOverrideActive())
+				if(MSQ_DS_UseFakeFastRheoEstimate())
 					headstagePassed = 1
 				else
-					headstagePassed = MSQ_GetLBNEntryForHSSCIBool(numericalValues, sweepNo, MSQ_DA_SCALE, MSQ_FMT_LBN_HEADSTAGE_PASS, i)
+					sweepNo = MSQ_GetLastPassingLongRHSweep(device, i)
+					if(IsValidSweepNumber(sweepNo))
+						headstagePassed = MSQ_GetLBNEntryForHSSCIBool(numericalValues, sweepNo, MSQ_FAST_RHEO_EST, MSQ_FMT_LBN_HEADSTAGE_PASS, i)
+					else
+						headstagePassed = 0
+					endif
 				endif
 
 				if(statusHS[i] && (!statusHSIC[i] || !headstagePassed)) // active non-IC headstage or not passing in FastRheoEstimate
