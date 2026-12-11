@@ -640,16 +640,15 @@ End
 
 /// @brief Returns the pressure command in psi with the calibration constant added
 ///
-/// A missing calibration constant leaves the pressure unchanged.
+/// Positive pressures use the positive calibration constant, all others the negative one. A missing calibration
+/// constant leaves the pressure unchanged.
 static Function P_GetCalibratedPressure(variable psi, variable posCalConst, variable negCalConst)
 
-	if(psi && IsFinite(posCalConst))
-		return psi + posCalConst
-	elseif(IsFinite(negCalConst))
-		return psi + negCalConst
-	endif
+	variable calConst
 
-	return psi
+	calConst = (psi > 0) ? posCalConst : negCalConst
+
+	return IsFinite(calConst) ? (psi + calConst) : psi
 End
 
 /// @brief Sets the pressure on a headStage
