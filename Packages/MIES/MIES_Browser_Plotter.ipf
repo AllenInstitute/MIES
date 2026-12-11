@@ -97,7 +97,8 @@ Function CreateTiledChannelGraph(string graph, WAVE config, variable sweepNo, WA
 	variable stimSetLength, samplingIntDA, samplingIntSweep, samplingIntervalFactor, first, last, count, ttlBit
 	variable numRegions, numRangesPerEntry, traceCounter
 	variable xRangeStartMS, xRangeEndMS
-	variable totalRangeDAPoints, rangeStartDAPoints, rangeEndDAPoints
+	variable rangeStartDAPoints, rangeEndDAPoints
+	variable totalRangeDAPoints = NaN
 	variable startIndexSweep, endIndexSweep
 	variable totalOodRangeMS = NaN
 	string trace, traceType, channelID, axisLabel, traceRange, traceColor
