@@ -872,3 +872,18 @@ End
 
 /// END PSQ_DeterminePulseDurationFinder
 /// @}
+
+static Function TrueRestVmBlanksSpikes()
+
+	Make/FREE/D/N=1000 data = 1
+	SetScale/P x, 0, 0.5, "ms", data
+
+	// onset delay of 10 ms, spike at 300 ms, 10 ms around it are blanked
+	MIES_PSQ#PSQ_VM_BlankSpikes(data, {300}, 10, 10)
+
+	Make/FREE/D/N=1000 expected = 1
+	expected[0, 20]    = 0
+	expected[590, 610] = 0
+
+	CHECK_EQUAL_WAVES(data, expected, mode = WAVE_DATA)
+End
