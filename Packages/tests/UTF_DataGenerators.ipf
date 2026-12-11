@@ -238,6 +238,14 @@ static Function/WAVE GetClampModesWithoutIZero()
 	return clampModes
 End
 
+static Function/WAVE GetCycleIndexSelectOperations()
+
+	Make/FREE/T wv = {"selracindex", "selsciindex"}
+	SetDimensionLabels(wv, "RAC;SCI;", ROWS)
+
+	return wv
+End
+
 static Function/WAVE GetClampModes()
 
 	Make/FREE clampModes = {V_CLAMP_MODE, I_CLAMP_MODE, I_EQUAL_ZERO_MODE}

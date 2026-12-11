@@ -1072,7 +1072,7 @@ static Function/WAVE SFOS_GetSelectDataWithRACIndex(WAVE selectData, WAVE cycleI
 			continue
 		endif
 		if(currIndex > index)
-			break
+			continue
 		endif
 
 		selectData[outIndex][] = selectData[i][q]
@@ -1137,7 +1137,7 @@ static Function/WAVE SFOS_GetSelectDataWithSCIIndex(WAVE selectData, WAVE cycleI
 				continue
 			endif
 			if(currIndex > index)
-				break
+				continue
 			endif
 
 			selectDataTgt[outIndex][] = selectData[i][q]
