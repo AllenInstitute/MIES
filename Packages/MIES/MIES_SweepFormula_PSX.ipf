@@ -1541,10 +1541,12 @@ static Function/WAVE PSX_OperationStatsImpl(string graph, string id, WAVE/WAVE s
 	WAVE/Z eventContainerFromResults = PSX_GetEventContainerFromResults(id)
 	WAVE/Z eventContainer            = PSX_GetEventContainer(graph, requestID = id)
 
-	Make/FREE/WAVE/N=(MINIMUM_WAVE_SIZE) allEvents
-
 	// iteration order: different chanType/chanNr (equivalence classes), sweepNo
 	for(i = 0; i < numEquivChannelNumberTypes; i += 1)
+
+		Make/FREE/WAVE/N=(MINIMUM_WAVE_SIZE) allEvents
+		idx = 0
+
 		for(j = 0; j < numEquivSweeps; j += 1)
 
 			[chanNr, chanType, sweepNo, mapIndex] = PSX_GetSweepEquivKeyAndValue(selectDataEquiv, i, j)
