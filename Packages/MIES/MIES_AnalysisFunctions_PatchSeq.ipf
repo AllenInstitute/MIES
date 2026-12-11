@@ -9191,9 +9191,33 @@ static Function [variable spikeQCPassed, WAVE spikePositions] PSQ_VM_CheckForSpi
 	return [spikeQCPassed, spikePositions]
 End
 
+/// @brief Zero the onset delay and the data around the spikes
+///
+/// @param singleAD        AD data, scaled in ms
+/// @param spikePositions  spike positions in ms
+/// @param ignoredTime     time in ms around each spike to zero
+/// @param totalOnsetDelay total onset delay in ms
+static Function PSQ_VM_BlankSpikes(WAVE singleAD, WAVE spikePositions, variable ignoredTime, variable totalOnsetDelay)
+
+	variable first, last, position, numRows
+
+	// ignore inserted TP and offset
+	first                 = 0
+	last                  = ScaleToIndex(singleAD, totalOnsetDelay, ROWS)
+	singleAD[first, last] = 0
+
+	numRows = DimSize(singleAD, ROWS)
+
+	for(position : spikePositions)
+		first                 = limit(ScaleToIndex(singleAD, position - ignoredTime / 2.0, ROWS), 0, numRows - 1)
+		last                  = limit(ScaleToIndex(singleAD, position + ignoredTime / 2.0, ROWS), 0, numRows - 1)
+		singleAD[first, last] = 0
+	endfor
+End
+
 static Function PSQ_VM_HandleFailingSpikeQC(string device, STRUCT AnalysisFunction_V3 &s, WAVE spikePositions)
 
-	variable first, last, totalOnsetDelay, ignoredTime, targetV, position, numRows, iti
+	variable totalOnsetDelay, ignoredTime, targetV, iti
 
 	WAVE sweepWave = GetSweepWave(device, s.sweepNo)
 	WAVE config    = GetConfigWave(sweepWave)
@@ -9205,18 +9229,7 @@ static Function PSQ_VM_HandleFailingSpikeQC(string device, STRUCT AnalysisFuncti
 
 	ASSERT(DimSize(spikePositions, ROWS) > 0, "Expected some spike positions")
 
-	// ignore inserted TP and offset
-	first                 = 0
-	last                  = ScaleToIndex(singleAD, totalOnsetDelay, ROWS)
-	singleAD[first, last] = 0
-
-	numRows = DimSize(singleAD, ROWS)
-
-	for(position : spikePositions)
-		first                 = limit(ScaleToIndex(spikePositions, position - ignoredTime / 2.0, ROWS), 0, numRows - 1)
-		last                  = limit(ScaleToIndex(spikePositions, position + ignoredTime / 2.0, ROWS), 0, numRows - 1)
-		singleAD[first, last] = 0
-	endfor
+	PSQ_VM_BlankSpikes(singleAD, spikePositions, ignoredTime, totalOnsetDelay)
 
 	if(TestOverrideActive())
 		WAVE overrideResults = GetOverrideResults()
