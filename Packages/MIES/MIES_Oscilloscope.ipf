@@ -474,7 +474,9 @@ End
 /// @param fifoPos         Position of the hardware DAQ fifo to keep track of
 ///                        the position which will be written next
 /// @param deviceID        device ID
-/// @param acqStartTimeUTC Timestamp with igor epoch in UTC timezone when the acquisition started, see HW_GetAcquisitionStartTimestamp()
+/// @param acqStartTimeUTC Only for #TEST_PULSE_MODE; Timestamp with igor epoch in UTC timezone when the acquisition
+///                        started, see HW_GetAcquisitionStartTimestamp(). #DATA_ACQUISITION_MODE uses the start of
+///                        the running acquisition.
 Function SCOPE_UpdateOscilloscopeData(string device, variable dataAcqOrTP, [variable chunk, variable fifoPos, variable deviceID, variable acqStartTimeUTC])
 
 	STRUCT TPAnalysisInput tpInput
@@ -486,6 +488,9 @@ Function SCOPE_UpdateOscilloscopeData(string device, variable dataAcqOrTP, [vari
 
 	if(dataAcqOrTP == TEST_PULSE_MODE)
 		ASSERT(!ParamIsDefault(acqStartTimeUTC), "optional parameter acqStartTimeUTC is required in TEST_PULSE_MODE")
+	else
+		ASSERT(ParamIsDefault(acqStartTimeUTC), "optional parameter acqStartTimeUTC is not possible with DATA_ACQUISITION_MODE")
+		acqStartTimeUTC = ParseISO8601TimeStamp(ROStr(GetLastAcquisitionStartTime(device)))
 	endif
 
 	variable hardwareType = GetHardwareType(device)
