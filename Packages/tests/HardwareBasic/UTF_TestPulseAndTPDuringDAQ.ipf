@@ -917,7 +917,7 @@ End
 
 static Function TPDuringDAQ_REENTRY([string str])
 
-	variable sweepNo, col, daGain
+	variable sweepNo, col, daGain, numEntries, layer
 	string ctrl
 
 	CHECK_EQUAL_VAR(GetSetVariable(str, "SetVar_Sweep"), 1)
@@ -966,6 +966,15 @@ static Function TPDuringDAQ_REENTRY([string str])
 
 	WAVE/Z/T stimsets = GetLastSetting(textualValues, sweepNo, STIM_WAVE_NAME_KEY, DATA_ACQUISITION_MODE)
 	CHECK_EQUAL_TEXTWAVES(stimsets, {"TestPulse", "StimulusSetC_DA_0", "", "", "", "", "", "", ""}, mode = WAVE_DATA)
+
+	// the TPs during DAQ were acquired within the last few minutes
+	WAVE TPStorage = GetTPStorage(str)
+	numEntries = GetNumberFromWaveNote(TPStorage, NOTE_INDEX)
+	REQUIRE_GT_VAR(numEntries, 0)
+	layer = FindDimLabel(TPStorage, LAYERS, "TimeStampSinceIgorEpochUTC")
+	Duplicate/FREE/RMD=[0, numEntries - 1][0][layer] TPStorage, timeStamps
+	CHECK_GT_VAR(WaveMin(timeStamps), DateTimeInUTC() - 600)
+	CHECK_LE_VAR(WaveMax(timeStamps), DateTimeInUTC())
 End
 
 static Function TPDuringDAQWithoodDAQ_PreAcq(string device)
