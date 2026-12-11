@@ -276,6 +276,24 @@ Function StopTP_IGNORE(STRUCT WMBackgroundStruct &s)
 	return 1
 End
 
+/// @brief Set a fixed range for the AD0 axis of the oscilloscope and turn on the power spectrum, which restarts the TP
+Function EnablePowerSpectrumWithFixedAxis_IGNORE(STRUCT WMBackgroundStruct &s)
+
+	string graph
+
+	SVAR   devices = $GetLockedDevices()
+	string device  = StringFromList(0, devices)
+
+	graph = SCOPE_GetGraph(device)
+	SetAxis/W=$graph AD0, -1234, 1234
+
+	PGC_SetAndActivateControl(device, "check_settings_show_power", val = CHECKBOX_SELECTED)
+
+	CtrlNamedBackGround StopTPAfterSomeTime, start=(ticks + 120), period=1, proc=StopTP_IGNORE
+
+	return 1
+End
+
 Function StartAcq_IGNORE(STRUCT WMBackgroundStruct &s)
 
 	SVAR   devices = $GetLockedDevices()
