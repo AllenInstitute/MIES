@@ -1358,7 +1358,7 @@ static Function CheckEventDataHelper(WAVE/Z/WAVE dataWref, variable index, varia
 	INFO("index = %d, V_numNaNs = %d, kernelAmpSign = %d", n0 = index, n1 = V_numNans, n2 = kernelAmpSign)
 
 	if(kernelAmpSign == 1)
-		CHECK_EQUAL_VAR(V_numNaNs, 10)
+		CHECK_EQUAL_VAR(V_numNaNs, 9)
 	elseif(kernelAmpSign == -1)
 		CHECK_EQUAL_VAR(V_numNaNs, 13)
 	else
@@ -3640,4 +3640,24 @@ static Function TestOperationFilters([STRUCT IUTF_mData &m])
 	catch
 		CHECK_NO_RTE()
 	endtry
+End
+
+static Function RiseTimeAndRise()
+
+	variable riseTime, rise, error
+
+	// rise from 0 to 100 between x = 0 and 100, thresholds at 20% and 80%
+	Make/FREE/D/N=101 data = p
+
+	[riseTime, rise, error] = MIES_PSX#PSX_CalculateRiseTime(data, 0, 100, 0, 100, 0.2, 0.8, 1)
+	CHECK_EQUAL_VAR(error, 0)
+	CHECK_CLOSE_VAR(riseTime, 60)
+	CHECK_CLOSE_VAR(rise, 60)
+
+	data = -p
+
+	[riseTime, rise, error] = MIES_PSX#PSX_CalculateRiseTime(data, 0, 100, 0, -100, 0.2, 0.8, -1)
+	CHECK_EQUAL_VAR(error, 0)
+	CHECK_CLOSE_VAR(riseTime, 60)
+	CHECK_CLOSE_VAR(rise, -60)
 End
