@@ -1303,3 +1303,48 @@ static Function CheckSutterAmplifierSpecialCases([STRUCT IUTF_MDATA &md])
 End
 
 #endif // TESTS_WITH_SUTTER_HARDWARE
+
+// UTF_TD_GENERATOR s0:DataGenerators#DeviceNameGeneratorMD1
+// UTF_TD_GENERATOR v0:DataGenerators#GetClampModes
+static Function ApplyOnModeSwitchUsesStimsetNames([STRUCT IUTF_mData &md])
+
+	string device, ctrl
+	variable clampMode, startMode
+
+	device    = md.s0
+	clampMode = md.v0
+	startMode = (clampMode == V_CLAMP_MODE) ? I_CLAMP_MODE : V_CLAMP_MODE
+
+	ACD_CreateLockedDAEphys(device)
+
+	PGC_SetAndActivateControl(device, GetPanelControl(0, CHANNEL_TYPE_HEADSTAGE, CHANNEL_CONTROL_CHECK), val = CHECKBOX_SELECTED)
+	PGC_SetAndActivateControl(device, DAP_GetClampModeControl(startMode, 0), val = CHECKBOX_SELECTED)
+
+	PGC_SetAndActivateControl(device, GetPanelControl(CHANNEL_INDEX_ALL_V_CLAMP, CHANNEL_TYPE_DAC, CHANNEL_CONTROL_SEARCH), str = "StimulusSetA*")
+	PGC_SetAndActivateControl(device, GetPanelControl(CHANNEL_INDEX_ALL_V_CLAMP, CHANNEL_TYPE_DAC, CHANNEL_CONTROL_WAVE), str = "StimulusSetA_DA_0")
+	PGC_SetAndActivateControl(device, GetPanelControl(CHANNEL_INDEX_ALL_V_CLAMP, CHANNEL_TYPE_DAC, CHANNEL_CONTROL_SCALE), val = 3)
+
+	PGC_SetAndActivateControl(device, GetPanelControl(CHANNEL_INDEX_ALL_I_CLAMP, CHANNEL_TYPE_DAC, CHANNEL_CONTROL_SEARCH), str = "StimulusSetE*")
+	PGC_SetAndActivateControl(device, GetPanelControl(CHANNEL_INDEX_ALL_I_CLAMP, CHANNEL_TYPE_DAC, CHANNEL_CONTROL_WAVE), str = "StimulusSetE_DA_0")
+	PGC_SetAndActivateControl(device, GetPanelControl(CHANNEL_INDEX_ALL_I_CLAMP, CHANNEL_TYPE_DAC, CHANNEL_CONTROL_SCALE), val = 5)
+
+	// the own search string of DA0 excludes the stimsets of the "All" controls
+	PGC_SetAndActivateControl(device, GetPanelControl(0, CHANNEL_TYPE_DAC, CHANNEL_CONTROL_SEARCH), str = "StimulusSetC*")
+	PGC_SetAndActivateControl(device, GetPanelControl(0, CHANNEL_TYPE_DAC, CHANNEL_CONTROL_WAVE), str = "StimulusSetC_DA_0")
+	PGC_SetAndActivateControl(device, GetPanelControl(0, CHANNEL_TYPE_DAC, CHANNEL_CONTROL_SCALE), val = 7)
+
+	PGC_SetAndActivateControl(device, "check_DA_applyOnModeSwitch", val = CHECKBOX_SELECTED)
+
+	PGC_SetAndActivateControl(device, DAP_GetClampModeControl(clampMode, 0), val = CHECKBOX_SELECTED)
+
+	Make/FREE/T searchStrings = {"StimulusSetA*", "StimulusSetE*", "StimulusSetC*"}
+	Make/FREE/T stimsets = {"StimulusSetA_DA_0", "StimulusSetE_DA_0", "StimulusSetC_DA_0"}
+	Make/FREE/D scales = {3, 5, 7}
+
+	ctrl = GetPanelControl(0, CHANNEL_TYPE_DAC, CHANNEL_CONTROL_SEARCH)
+	CHECK_EQUAL_STR(GetSetVariableString(device, ctrl), searchStrings[clampMode])
+	ctrl = GetPanelControl(0, CHANNEL_TYPE_DAC, CHANNEL_CONTROL_WAVE)
+	CHECK_EQUAL_STR(GetPopupMenuString(device, ctrl), stimsets[clampMode])
+	ctrl = GetPanelControl(0, CHANNEL_TYPE_DAC, CHANNEL_CONTROL_SCALE)
+	CHECK_EQUAL_VAR(GetSetVariable(device, ctrl), scales[clampMode])
+End
