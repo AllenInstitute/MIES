@@ -8045,7 +8045,7 @@ Function PSQ_CreateTestpulseEpochsImpl(WAVE/T epochWave, variable DAC, string se
 	// 1 + n * 3: post pulse baseline
 	for(i = 0; i < numTestPulses; i += 1)
 		// first TP epoch
-		idx = 1 + i * numTestPulses
+		idx = 1 + i * 3
 
 		offset = PSQ_CreateTestpulseLikeEpoch(epochWave, DAC, setName, DAScale, offset, idx, tpIndex++)
 	endfor

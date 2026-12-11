@@ -2640,3 +2640,11 @@ static Function/WAVE ValidAutobiasTargetV()
 
 	return wv
 End
+
+static Function/WAVE NumbersOfTestpulses()
+
+	Make/FREE/D wv = {1, 2, 3, 4}
+	SetDimensionLabels(wv, "One;Two;Three;Four", ROWS)
+
+	return wv
+End
