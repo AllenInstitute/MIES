@@ -71,6 +71,10 @@ Function P_PressureControl(string device)
 
 	manPressureAll = DAG_GetNumericalValue(device, "check_DataAcq_ManPressureAll")
 
+	if(manPressureAll)
+		P_ApplyManualPressureToAll(PressureDataWv)
+	endif
+
 	for(headStage = 0; headStage < NUM_HEADSTAGES; headStage += 1)
 		// are headstage settings valid AND is the ITC device inactive (avoids ITC commands while pressure pulse is ongoing)
 		if(P_ValidatePressureSetHeadstage(device, headStage) && !P_DACIsCollectingData(device, headStage))
@@ -97,7 +101,7 @@ Function P_PressureControl(string device)
 					endif
 					break
 				case PRESSURE_METHOD_MANUAL:
-					P_ManSetPressure(device, headStage, manPressureAll)
+					P_ManSetPressure(device, headStage)
 					break
 				default:
 					PressureDataWv[headStage][%Approach_Seal_BrkIn_Clear] = PRESSURE_METHOD_ATM
@@ -2071,20 +2075,26 @@ static Function/WAVE P_DecToBinary(variable dec)
 	return binary
 End
 
-/// @brief Manual pressure control
-static Function P_ManSetPressure(string device, variable headStage, variable manPressureAll)
+/// @brief Use the manual pressure of the user selected headstage for all headstages
+///
+/// Only done if the user selected headstage is in manual mode.
+static Function P_ApplyManualPressureToAll(WAVE PressureDataWv)
 
-	WAVE PressureDataWv = P_GetPressureDataWaveRef(device)
-
-	variable psi
-	variable ONorOFF = 1
 	variable userSelectedHeadstage
 
 	userSelectedHeadstage = PressureDataWv[0][%UserSelectedHeadstage]
 
-	if(manPressureAll && PressureDataWv[userSelectedHeadstage][%Approach_Seal_BrkIn_Clear] == PRESSURE_METHOD_MANUAL && headstage == 0)
+	if(PressureDataWv[userSelectedHeadstage][%Approach_Seal_BrkIn_Clear] == PRESSURE_METHOD_MANUAL)
 		PressureDataWv[][%ManSSPressure] = PressureDataWv[userSelectedHeadstage][%ManSSPressure]
 	endif
+End
+
+/// @brief Manual pressure control
+static Function P_ManSetPressure(string device, variable headStage)
+
+	WAVE PressureDataWv = P_GetPressureDataWaveRef(device)
+
+	variable psi
 
 	psi = PressureDataWv[headStage][%ManSSPressure]
 
