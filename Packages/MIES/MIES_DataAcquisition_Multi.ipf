@@ -31,6 +31,7 @@ Function DQM_FIFOMonitor(STRUCT BackgroundStruct &s)
 		deviceID     = ActiveDeviceList[i][%DeviceID]
 		hardwareType = ActiveDeviceList[i][%HardwareType]
 		device       = HW_GetMainDeviceName(hardwareType, deviceID, flags = HARDWARE_ABORT_ON_ERROR)
+		isFinished   = 0
 
 		WAVE TPSettingsCalc = GetTPSettingsCalculated(device)
 
@@ -160,7 +161,8 @@ Function DQM_FIFOMonitor(STRUCT BackgroundStruct &s)
 		if(isFinished)
 			DQM_RemoveDevice(device)
 			DQM_StopDataAcq(device, deviceID)
-			i = 0
+			// the next device moved into this row
+			i -= 1
 			continue
 		endif
 
@@ -324,8 +326,8 @@ Function DQM_Timer(STRUCT WMBackgroundStruct &s)
 			ExecuteListOfFunctions(TimerFunctionListWave[i][1])
 			DQM_MakeOrUpdateTimerParamWave(device, "", 0, 0, 0, -1)
 
-			// restart iterating over the remaining devices
-			i = 0
+			// the next device moved into this row
+			i -= 1
 			continue
 		endif
 	endfor
