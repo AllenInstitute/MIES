@@ -292,6 +292,31 @@ End
 /// SetAxesProperties
 /// @{
 
+static Function SetAxesPropertiesWithoutStoredAxes()
+
+	string win
+
+	Make/D data = p
+	Display data
+	win = S_name
+
+	SetAxis/W=$win left, 10, 20
+
+	// no axes stored
+	WAVE props = GetAxesProperties(win, axesRegexp = "I_DONT_EXIST")
+	CHECK_EQUAL_VAR(DimSize(props, ROWS), 0)
+
+	SetAxesProperties(win, props, mode = AXIS_RANGE_USE_MINMAX)
+	CHECK_NO_RTE()
+
+	GetAxis/W=$win/Q left
+	CHECK_EQUAL_VAR(V_min, 10)
+	CHECK_EQUAL_VAR(V_max, 20)
+
+	KillWindow $win
+	KillWaves data
+End
+
 static Function/S ConvertMacroToPlainCommands(string recMacro)
 
 	// remove first two and last line
