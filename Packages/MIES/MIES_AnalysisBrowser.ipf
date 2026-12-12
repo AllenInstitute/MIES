@@ -2649,7 +2649,6 @@ static Function AB_LoadWave(string expFilePath, string fullPath, variable overwr
 
 	if(numWavesLoaded == 0)
 		KillOrMoveToTrash(dfr = newDFR)
-		KillOrMoveToTrash(dfr = sweepDFR)
 		return 1
 	endif
 
