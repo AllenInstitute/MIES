@@ -68,6 +68,37 @@ static Function LoadStimsetsFromNWB()
 	KillWindow $abWin
 End
 
+static Function AddsAllFoldersWithEmptyFolderInBetween()
+
+	string abWin, sweepBrowsers, home, folderA, folderEmpty, folderB, source
+
+	PathInfo home
+	home        = S_path
+	folderA     = home + "ABFoldersA:"
+	folderEmpty = home + "ABFoldersEmpty:"
+	folderB     = home + "ABFoldersB:"
+	source      = GetTestStimsetFullFilePath()
+
+	CreateFolderOnDisk(folderA)
+	CreateFolderOnDisk(folderEmpty)
+	CreateFolderOnDisk(folderB)
+	CopyFile/O source as (folderA + "a.nwb")
+	CopyFile/O source as (folderB + "b.nwb")
+
+	[abWin, sweepBrowsers] = OpenAnalysisBrowser({folderA, folderEmpty, folderB}, absolutePaths = 1)
+
+	WAVE/T expBrowserList = GetExperimentBrowserGUIList()
+	WAVE/Z indizes        = FindIndizes(expBrowserList, colLabel = "file", prop = PROP_EMPTY | PROP_NOT)
+	CHECK_WAVE(indizes, NUMERIC_WAVE)
+	Make/FREE/T/N=(DimSize(indizes, ROWS)) files = expBrowserList[indizes[p]][%file]
+	CHECK_EQUAL_TEXTWAVES(files, {"a.nwb", "b.nwb"})
+
+	KillWindow $abWin
+	DeleteFolder/Z folderA
+	DeleteFolder/Z folderEmpty
+	DeleteFolder/Z folderB
+End
+
 // UTF_TD_GENERATOR DataGenerators#RoundTripStimsetFileType
 static Function RoundTripDepStimsets([string str])
 
