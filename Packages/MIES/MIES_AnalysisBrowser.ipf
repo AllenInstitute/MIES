@@ -148,6 +148,7 @@ static Function AB_AddMapEntry(string baseFolder, string discLocation)
 				majorNWBVersion = GetNWBMajorVersion(nwbVersionStr)
 			catch
 				printf "Could not parse read NWB version.\rFile: %s\rRead version: %s", discLocation, nwbVersionStr
+				H5_CloseFile(fileID)
 				return -1
 			endtry
 			H5_CloseFile(fileID)
@@ -1080,6 +1081,7 @@ static Function AB_LoadResultsFromNWB(string nwbFilePath, string expFolder)
 
 	if(IsNaN(resultsGroup))
 		// results waves do not exist
+		H5_CloseFile(h5_fileID)
 		return NaN
 	endif
 
@@ -1996,19 +1998,19 @@ static Function AB_LoadSweepFromFile(string discLocation, string dataFolder, str
 	strswitch(fileType)
 		case ANALYSISBROWSER_FILE_TYPE_IGOR:
 			err = AB_LoadSweepFromIgor(discLocation, dataFolder, sweepDFR, device, sweep)
-			if(err)
-				return 1
-			endif
 			break
 		case ANALYSISBROWSER_FILE_TYPE_NWBv1: // fallthrough
 		case ANALYSISBROWSER_FILE_TYPE_NWBv2:
-			if(AB_LoadSweepFromNWB(discLocation, sweepDFR, device, sweep))
-				return 1
-			endif
+			err = AB_LoadSweepFromNWB(discLocation, sweepDFR, device, sweep)
 			break
 		default:
 			FATAL_ERROR("fileType not handled")
 	endswitch
+
+	if(err)
+		KillOrMoveToTrash(dfr = sweepDFR)
+		return 1
+	endif
 
 	sprintf msg, "Loaded sweep %d of device %s and %s\r", sweep, device, discLocation
 	DEBUGPRINT(msg)
@@ -2104,18 +2106,23 @@ static Function AB_LoadSweepFromNWB(string discLocation, DFREF sweepDFR, string 
 	channelList = acquisition[V_Value]
 	h5_groupID  = OpenAcquisition(h5_fileID, version)
 	if(AB_LoadSweepFromNWBgeneric(h5_groupID, version, channelList, sweepDFR, configSweep))
+		HDF5CloseGroup/Z h5_groupID
+		H5_CloseFile(h5_fileID)
 		return 1
 	endif
+	HDF5CloseGroup/Z h5_groupID
 
 	// load stimulus (DA channels)
 	WAVE/T stimulus = GetAnalysisChannelStimWave(nwb[%DataFolder], device)
 	channelList = stimulus[V_Value]
 	h5_groupID  = OpenStimulus(h5_fileID)
 	if(AB_LoadSweepFromNWBgeneric(h5_groupID, version, channelList, sweepDFR, configSweep))
+		HDF5CloseGroup/Z h5_groupID
+		H5_CloseFile(h5_fileID)
 		return 1
 	endif
+	HDF5CloseGroup/Z h5_groupID
 
-	// close NWB file
 	H5_CloseFile(h5_fileID)
 
 	return 0
@@ -2291,7 +2298,6 @@ static Function AB_LoadSweepFromIgor(string discLocation, string expFolder, DFRE
 	if(numWavesLoaded <= 0)
 		printf "Could not load sweep %d of device %s and %s\r", sweep, device, discLocation
 		KillOrMoveToTrash(dfr = newDFR)
-		KillOrMoveToTrash(dfr = sweepDFR)
 		return 1
 	endif
 
