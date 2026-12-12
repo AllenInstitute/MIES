@@ -172,6 +172,35 @@ static Function RestoreDataRestoresAllSweeps()
 End
 
 /// UTF_TD_GENERATOR HistoricDataHelpers#GetHistoricDataFilesForSweepBackups
+static Function AverageTracesUseFullRange([string str])
+
+	string file, abWin, sweepBrowsers, win, bsPanel, trace, range
+
+	file = "input:" + str
+
+	[abWin, sweepBrowsers] = OpenAnalysisBrowser({file}, loadSweeps = 1)
+
+	win     = StringFromList(0, sweepBrowsers)
+	bsPanel = BSP_GetPanel(win)
+
+	PGC_SetAndActivateControl(bsPanel, "check_BrowserSettings_OVS", val = CHECKBOX_SELECTED)
+	PGC_SetAndActivateControl(bsPanel, "popup_overlaySweeps_select", str = "All")
+	PGC_SetAndActivateControl(bsPanel, "check_Calculation_AverageTraces", val = CHECKBOX_SELECTED)
+
+	WAVE/T traces = ListToTextWave(GrepList(TraceNameList(win, ";", 1), "average"), ";")
+	REQUIRE_GT_VAR(DimSize(traces, ROWS), 0)
+
+	for(trace : traces)
+		WAVE averageWave = TraceNameToWaveRef(win, trace)
+		CHECK_GT_VAR(DimSize(averageWave, ROWS), 1)
+
+		range = StringByKey("YRANGE", TraceInfo(win, trace, 0))
+		INFO("trace: %s, range: %s", s0 = trace, s1 = range)
+		CHECK_EQUAL_STR(range, "[*]")
+	endfor
+End
+
+/// UTF_TD_GENERATOR HistoricDataHelpers#GetHistoricDataFilesForSweepBackups
 static Function SweepBrowserWithoutBackupWaves([string str])
 
 	CheckLoadingSweepsWithoutBackups("input:" + str)

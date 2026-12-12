@@ -918,16 +918,17 @@ static Function AverageWavesFromSameYAxisIfReq(string graph, variable averagingE
 
 		WAVE ranges = ExtractFromSubrange(listOfRanges, ROWS)
 
-		// convert ranges from points to ms
 		Redimension/D ranges
 
 		MatrixOP/FREE rangeStart = col(ranges, 0)
 		MatrixOP/FREE rangeStop = col(ranges, 1)
 
-		rangeStart[] = IndexToScale($StringFromList(p, listOfWaves), rangeStart[p], ROWS)
-		rangeStop[]  = IndexToScale($StringFromList(p, listOfWaves), rangeStop[p], ROWS)
-
+		// -1 denotes the full range
 		if(WaveMin(rangeStart) != -1 && WaveMin(rangeStop) != -1)
+			// convert ranges from points to ms
+			rangeStart[] = IndexToScale($StringFromList(p, listOfWaves), rangeStart[p], ROWS)
+			rangeStop[]  = IndexToScale($StringFromList(p, listOfWaves), rangeStop[p], ROWS)
+
 			first = WaveMin(rangeStart)
 			last  = WaveMax(rangeStop)
 		else
