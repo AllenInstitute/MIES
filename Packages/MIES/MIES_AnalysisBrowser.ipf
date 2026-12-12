@@ -3005,7 +3005,7 @@ Function AB_ButtonProc_LoadSweeps(STRUCT WMButtonAction &ba) : ButtonControl
 				panel = BSP_GetSweepControlsPanel(graph)
 				PGC_SetAndActivateControl(panel, "button_SweepControl_PrevSweep")
 				LBV_SelectExperimentAndDevice(graph)
-			else
+			elseif(!CmpStr(sbTitle, AB_NEW_SWEEPBROWSER))
 				KillWindow $graph
 			endif
 			AB_CollapseAll()
