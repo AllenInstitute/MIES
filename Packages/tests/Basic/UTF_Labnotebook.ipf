@@ -1616,3 +1616,41 @@ Function EmptyLabnotebookWorks()
 	WAVE/Z entries = GetLastSetting(textualValues, 0, "Sweep Number", UNKNOWN_MODE)
 	CHECK_WAVE(entries, NULL_WAVE)
 End
+
+static Function RemoveDisabledChannelsSkipsInactiveHeadstages()
+
+	string device = "dummy"
+
+	// only HS1 on DA7/AD7 is active, a NaN index would write into the last row
+	Make/FREE/T/N=(3, 2) keys
+	keys[0][0] = "DAC"
+	keys[0][1] = "ADC"
+	keys[2][]  = "0.1"
+
+	Make/FREE/D/N=(1, 2, LABNOTEBOOK_LAYER_COUNT) values = NaN
+	values[0][][1] = 7
+	ED_AddEntriesToLabnotebook(values, keys, 0, device, DATA_ACQUISITION_MODE)
+
+	WAVE numericalValues = GetLBNumericalValues(device)
+
+	Make/FREE/D/N=(NUM_DA_TTL_CHANNELS, 3) channelSel = 1
+	SetDimLabel COLS, 0, DA, channelSel
+	SetDimLabel COLS, 1, AD, channelSel
+	SetDimLabel COLS, 2, HEADSTAGE, channelSel
+
+	// deselect the inactive HS0
+	channelSel[0][%HEADSTAGE] = 0
+
+	Make/FREE/D DACs = {7}
+	Make/FREE/D ADCs = {7}
+	Make/FREE/D/N=(NUM_HEADSTAGES) statusHS = (p == 1)
+
+	BSP_RemoveDisabledChannels(channelSel, ADCs, DACs, statusHS, numericalValues, 0)
+	CHECK_NO_RTE()
+
+	CHECK_EQUAL_VAR(channelSel[7][%DA], 1)
+	CHECK_EQUAL_VAR(channelSel[7][%AD], 1)
+	CHECK_EQUAL_WAVES(DACs, {7}, mode = WAVE_DATA)
+	CHECK_EQUAL_WAVES(ADCs, {7}, mode = WAVE_DATA)
+	CHECK_EQUAL_VAR(statusHS[1], 1)
+End
