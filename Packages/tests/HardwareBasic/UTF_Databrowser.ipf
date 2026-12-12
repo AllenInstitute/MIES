@@ -161,3 +161,46 @@ static Function DDAQDisplayModeWorks_REENTRY([string str])
 
 	CHECK_GT_VAR(numRegions, 0)
 End
+
+static Function [variable first, variable last] GetADTraceRange(string win, variable region)
+
+	WAVE/Z/T ranges = TUD_GetUserDataAsWave(win, "YRANGE", keys = {"channelType", "headstage", "occurence"}, values = {"AD", "0", num2str(region)})
+	REQUIRE_WAVE(ranges, TEXT_WAVE)
+	REQUIRE_EQUAL_VAR(DimSize(ranges, ROWS), 1)
+
+	sscanf ranges[0], "[%d,%d][0]", first, last
+	REQUIRE_EQUAL_VAR(V_flag, 2)
+
+	return [first, last]
+End
+
+// UTF_TD_GENERATOR DataGenerators#DeviceNameGeneratorMD1
+static Function DDAQDisplayModeUsesRegionPositions([string str])
+
+	[STRUCT ACD_DAQSettings s] = ACD_InitDAQSettingsFromString("MD1_RA0_I0_L0_BKG1_dDAQ1"                   + \
+	                                                           "__HS0_DA0_AD0_CM:VC:_ST:StimulusSetA_DA_0:" + \
+	                                                           "__HS2_DA2_AD2_CM:VC:_ST:StimulusSetA_DA_0:")
+
+	ACD_AcquireData(s, str)
+End
+
+static Function DDAQDisplayModeUsesRegionPositions_REENTRY([string str])
+
+	string win, bsPanel
+	variable firstHS0, lastHS0, firstHS2, lastHS2, first, last
+
+	win     = DB_GetBoundDataBrowser(str)
+	bsPanel = BSP_GetPanel(win)
+	PGC_SetAndActivateControl(bsPanel, "check_BrowserSettings_dDAQ", val = CHECKBOX_SELECTED)
+
+	// no dDAQ delay, so the region of HS2 follows directly the one of HS0
+	[firstHS0, lastHS0] = GetADTraceRange(win, 0)
+	[firstHS2, lastHS2] = GetADTraceRange(win, 1)
+	CHECK_EQUAL_VAR(firstHS2 - firstHS0, lastHS0 - firstHS0)
+
+	// only the region of HS2
+	PGC_SetAndActivateControl(bsPanel, "slider_BrowserSettings_dDAQ", val = 2)
+	[first, last] = GetADTraceRange(win, 0)
+	CHECK_EQUAL_VAR(first, firstHS2)
+	CHECK_EQUAL_VAR(last, lastHS2)
+End

@@ -99,10 +99,10 @@ Function CreateTiledChannelGraph(string graph, WAVE config, variable sweepNo, WA
 	variable xRangeStartMS, xRangeEndMS
 	variable rangeStartDAPoints, rangeEndDAPoints
 	variable totalRangeDAPoints = NaN
-	variable startIndexSweep, endIndexSweep
+	variable startIndexSweep, endIndexSweep, regionPosition
 	variable totalOodRangeMS = NaN
 	string trace, traceType, channelID, axisLabel, traceRange, traceColor
-	string unit, name, str, vertAxis, oodDAQRegionsAll, dDAQActiveHeadstageAll, horizAxis, freeAxis, jsonPath
+	string unit, name, str, vertAxis, oodDAQRegionsAll, dDAQRegionPositions, horizAxis, freeAxis, jsonPath
 	STRUCT RGBColor s
 
 	ASSERT(!isEmpty(graph), "Empty graph")
@@ -205,7 +205,8 @@ Function CreateTiledChannelGraph(string graph, WAVE config, variable sweepNo, WA
 			stimSetLength = GetLastSettingIndep(numericalValues, sweepNo, "Stim set length", DATA_ACQUISITION_MODE)
 			DEBUGPRINT("Stim set length (labnotebook, NaN for oodDAQ)", var = stimSetLength)
 
-			dDAQActiveHeadstageAll = ""
+			dDAQRegionPositions = ""
+			regionPosition      = -1
 
 			for(i = 0; i < NUM_HEADSTAGES; i += 1)
 
@@ -213,15 +214,17 @@ Function CreateTiledChannelGraph(string graph, WAVE config, variable sweepNo, WA
 					continue
 				endif
 
+				regionPosition += 1
+
 				if(tgs.dDAQHeadstageRegions >= 0 && tgs.dDAQHeadstageRegions < NUM_HEADSTAGES && tgs.dDAQHeadstageRegions != i)
 					continue
 				endif
 
-				dDAQActiveHeadstageAll = AddListItem(num2str(i), dDAQActiveHeadstageAll, ";", Inf)
+				dDAQRegionPositions = AddListItem(num2str(regionPosition), dDAQRegionPositions, ";", Inf)
 			endfor
 
-			numRegions = ItemsInList(dDAQActiveHeadstageAll)
-			sprintf str, "dDAQRegions (%d) concatenated: _%s_", numRegions, dDAQActiveHeadstageAll
+			numRegions = ItemsInList(dDAQRegionPositions)
+			sprintf str, "dDAQRegions (%d) concatenated: _%s_", numRegions, dDAQRegionPositions
 			DEBUGPRINT(str)
 		endif
 	endif
@@ -420,7 +423,7 @@ Function CreateTiledChannelGraph(string graph, WAVE config, variable sweepNo, WA
 								DEBUGPRINT("Stim set length (manually calculated)", var = stimSetLength)
 							endif
 
-							rangeStartDAPoints = delayOnsetUser + delayOnsetAuto + NumberFromList(k, dDAQActiveHeadstageAll) * (stimSetLength + delaydDAQ)
+							rangeStartDAPoints = delayOnsetUser + delayOnsetAuto + NumberFromList(k, dDAQRegionPositions) * (stimSetLength + delaydDAQ)
 							rangeEndDAPoints   = rangeStartDAPoints + stimSetLength
 
 							// initial total x range once, the stimsets have all the same length for dDAQ
