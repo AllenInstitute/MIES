@@ -20,6 +20,39 @@ End
 /// BEGIN ED_AddEntryToLabnotebook
 /// @{
 
+static Function SetQCForSweepUsesActiveHeadstage()
+
+	string key
+
+	// only HS2 is active and uses a patch-seq analysis function
+	Make/FREE/D/N=(1, 1, LABNOTEBOOK_LAYER_COUNT) values = NaN
+	Make/FREE/T/N=(3, 1) keys
+	values[0][0][0, NUM_HEADSTAGES - 1] = (r == 2)
+	keys[0][0]                          = "Headstage Active"
+	keys[1][0]                          = LABNOTEBOOK_BINARY_UNIT
+	keys[2][0]                          = LABNOTEBOOK_NO_TOLERANCE
+	ED_AddEntriesToLabnotebook(values, keys, 0, device, DATA_ACQUISITION_MODE)
+
+	values          = NaN
+	values[0][0][2] = GetUniqueInteger()
+	keys[0][0]      = STIMSET_ACQ_CYCLE_ID_KEY
+	keys[1][0]      = ""
+	keys[2][0]      = "1"
+	ED_AddEntriesToLabnotebook(values, keys, 0, device, DATA_ACQUISITION_MODE)
+
+	Make/FREE/T/N=(1, 1, LABNOTEBOOK_LAYER_COUNT) valuesText
+	valuesText[0][0][2] = "PSQ_DAScale"
+	keys[0][0]          = StringFromList(GENERIC_EVENT, EVENT_NAME_LIST_LBN)
+	keys[1][0]          = ""
+	keys[2][0]          = LABNOTEBOOK_NO_TOLERANCE
+	ED_AddEntriesToLabnotebook(valuesText, keys, 0, device, DATA_ACQUISITION_MODE)
+
+	key = CreateAnaFuncLBNKey(PSQ_DA_SCALE, PSQ_FMT_LBN_SET_PASS)
+	ED_AddEntryToLabnotebook(device, key, {NaN, NaN, NaN, NaN, NaN, NaN, NaN, NaN, 1}, unit = LABNOTEBOOK_BINARY_UNIT, overrideSweepNo = 0)
+
+	CHECK_EQUAL_VAR(IVS_GetSetQCForSweep(device, 0), 1)
+End
+
 Function/WAVE AE_GenerateValidNum_IGNORE()
 
 	Make/D/FREE/N=(LABNOTEBOOK_LAYER_COUNT) values = ((p == 0) ? 0 : NaN)
