@@ -173,6 +173,24 @@ static Function/WAVE SpikeCountsStateValues()
 	return wv
 End
 
+static Function/WAVE ValidNumbersOfSpikes()
+
+	Make/FREE/D wv = {1, 3, Inf}
+
+	SetDimensionLabels(wv, "One;Three;Infinite", ROWS)
+
+	return wv
+End
+
+static Function/WAVE InvalidNumbersOfSpikes()
+
+	Make/FREE/D wv = {0, 0.5, 1.5, -1, NaN}
+
+	SetDimensionLabels(wv, "Zero;Half;OneAndAHalf;MinusOne;NotANumber", ROWS)
+
+	return wv
+End
+
 static Function/WAVE GenerateBaselineValues()
 
 	Make/FREE wv = {25, 35, 45}
@@ -2513,6 +2531,30 @@ static Function/WAVE IVSCCAPFrequencyOffsets()
 	Make/FREE/T wv = {"first", "min", "max", "none"}
 
 	SetDimensionLabelsFromWaveContents(wv)
+
+	return wv
+End
+
+static Function/WAVE SpikeSearchNumbersOfSpikes()
+
+	Make/FREE/D wv = {1, 3, Inf}
+
+	SetDimensionLabels(wv, "OneSpike;ThreeSpikes;AllSpikes", ROWS)
+
+	return wv
+End
+
+/// @brief Short last chunks of the incremental spike search during the chirp, each with the length of the chunk in ms,
+///        followed by the start and end of the parts above the level in ms relative to the start of the chunk
+static Function/WAVE SpikeSearchShortChunks()
+
+	Make/FREE/WAVE/N=2 wv
+	Make/FREE/D completeSpike = {0.44, 0.06, 0.36}
+	Make/FREE/D narrowCrossingsBeforeSpike = {1.2, 0.1, 0.12, 0.4, 0.8}
+	wv[0] = completeSpike
+	wv[1] = narrowCrossingsBeforeSpike
+
+	SetDimensionLabels(wv, "CompleteSpikeInShortChunk;NarrowCrossingsBeforeSpike", ROWS)
 
 	return wv
 End

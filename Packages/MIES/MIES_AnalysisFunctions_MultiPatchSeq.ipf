@@ -145,7 +145,7 @@ static Function/WAVE MSQ_DeterminePulseDuration(string device, variable sweepNo,
 			continue
 		endif
 
-		WAVE singleDA = AFH_ExtractOneDimDataFromSweep(device, sweepWave, i, XOP_CHANNEL_TYPE_DAC, config = config)
+		WAVE singleDA = AFH_ExtractOneDimDataFromSweep(device, sweepWave, i, XOP_CHANNEL_TYPE_DAC, config = config, dontDuplicate = 1)
 		level = WaveMin(singleDA, totalOnsetDelay, Inf) + GetMachineEpsilon(WaveType(singleDA))
 
 		FindLevel/Q/R=(totalOnsetDelay, Inf)/EDGE=(FINDLEVEL_EDGE_INCREASING) singleDA, level
@@ -343,7 +343,7 @@ static Function/WAVE MSQ_SearchForSpikes(string device, variable type, WAVE swee
 	sprintf msg, "Type %d, headstage %d, totalOnsetDelay %g, numberOfSpikes %d", type, headstage, totalOnsetDelay, numberOfSpikes
 	DEBUGPRINT(msg)
 
-	WAVE singleDA = AFH_ExtractOneDimDataFromSweep(device, sweepWave, headstage, XOP_CHANNEL_TYPE_DAC, config = config)
+	WAVE singleDA = AFH_ExtractOneDimDataFromSweep(device, sweepWave, headstage, XOP_CHANNEL_TYPE_DAC, config = config, dontDuplicate = 1)
 	[minVal, maxVal] = WaveMinAndMax(singleDA, totalOnsetDelay, Inf)
 
 	if(minVal == 0 && maxVal == 0)
@@ -358,7 +358,7 @@ static Function/WAVE MSQ_SearchForSpikes(string device, variable type, WAVE swee
 	first = levels[0]
 	last  = Inf
 
-	WAVE singleAD = AFH_ExtractOneDimDataFromSweep(device, sweepWave, headstage, XOP_CHANNEL_TYPE_ADC, config = config)
+	WAVE singleAD = AFH_ExtractOneDimDataFromSweep(device, sweepWave, headstage, XOP_CHANNEL_TYPE_ADC, config = config, dontDuplicate = 1)
 	ASSERT(!cmpstr(WaveUnits(singleAD, -1), "mV"), "Unexpected AD Unit")
 
 	if(TestOverrideActive())
