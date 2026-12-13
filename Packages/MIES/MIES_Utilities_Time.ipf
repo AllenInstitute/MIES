@@ -146,7 +146,7 @@ threadsafe Function ParseISO8601TimeStamp(string timestamp)
 	if(!IsEmpty(tzOffsetSign) && !IsEmpty(tzOffsetHour))
 		timeOffset = str2num(tzOffsetHour) * 3600
 		if(!IsEmpty(tzOffsetMinute))
-			timeOffset -= str2num(tzOffsetMinute) * 60
+			timeOffset += str2num(tzOffsetMinute) * 60
 		endif
 
 		if(!cmpstr(tzOffsetSign, "+"))

@@ -2700,3 +2700,12 @@ static Function/WAVE NumbersOfTestpulses()
 
 	return wv
 End
+
+static Function/WAVE TimeZoneOffsetsWithMinutes()
+
+	Make/FREE/T wv = {"+05:30", "-03:30", "+05:45", "-09:30"}
+
+	SetDimensionLabels(wv, "India;Newfoundland;Nepal;Marquesas", ROWS)
+
+	return wv
+End

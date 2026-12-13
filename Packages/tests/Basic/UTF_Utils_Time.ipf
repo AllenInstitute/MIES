@@ -143,6 +143,18 @@ Function AcceptsValid8()
 	CHECK_EQUAL_VAR(actual, expected)
 End
 
+// UTF_TD_GENERATOR DataGenerators#TimeZoneOffsetsWithMinutes
+static Function AcceptsTimeZoneOffsetsWithMinutes([string str])
+
+	variable offset, expected, actual
+
+	offset   = str2num(str[1, 2]) * 3600 + str2num(str[4, 5]) * 60
+	offset   = !cmpstr(str[0], "-") ? -offset : offset
+	expected = ParseISO8601TimeStamp("2017-05-23T19:20:52Z") - offset
+	actual   = ParseISO8601TimeStamp("2017-05-23T19:20:52" + str)
+	CHECK_EQUAL_VAR(actual, expected)
+End
+
 Function AcceptsValid9()
 
 	variable now      = DateTimeInUTC()
