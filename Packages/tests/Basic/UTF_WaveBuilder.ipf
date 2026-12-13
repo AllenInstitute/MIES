@@ -216,6 +216,27 @@ Function WB_CheckEpochParameters()
 	CHECK_GE_VAR(strsearch(existingCode, newCode, 0), 0)
 End
 
+static Function WB_ExplicitDeltaIgnoresInvalidEntries()
+
+	string setName
+
+	setName = ST_CreateStimset("ExplicitDeltaInvalid", CHANNEL_TYPE_DAC)
+	ST_SetStimsetParameter(setName, "Total number of epochs", var = 1)
+	ST_SetStimsetParameter(setName, "Total number of steps", var = 3)
+	ST_SetStimsetParameter(setName, "Type of Epoch 0", var = EPOCH_TYPE_SQUARE_PULSE)
+	ST_SetStimsetParameter(setName, "Duration", epochIndex = 0, var = 10)
+	ST_SetStimsetParameter(setName, "Amplitude", epochIndex = 0, var = 1)
+	ST_SetStimsetParameter(setName, "Amplitude op", epochIndex = 0, var = DELTA_OPERATION_EXPLICIT)
+	ST_SetStimsetParameter(setName, "Amplitude ldel", epochIndex = 0, str = "1;abc;3")
+
+	WAVE/Z stimset = WB_CreateAndGetStimSet(setName)
+	CHECK_WAVE(stimset, NUMERIC_WAVE)
+	CHECK_EQUAL_VAR(DimSize(stimset, COLS), 3)
+
+	WaveStats/Q/M=1 stimset
+	CHECK_EQUAL_VAR(V_numNaNs, 0)
+End
+
 Function WB_SaveErrorsDontDeleteExistingStimSets()
 
 	string win, setName, history
