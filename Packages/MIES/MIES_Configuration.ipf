@@ -317,7 +317,7 @@ static Function/WAVE CONF_GetConfigFiles([string customIPath])
 
 	WAVE/Z/T fileList = GetAllFilesRecursivelyFromPath(settingsPath, regex = "(?i)\.json$", resolveAliases = 1)
 
-	if(!WaveExists(fileList) && !ParamIsDefault(customIPath))
+	if(!WaveExists(fileList) && ParamIsDefault(customIPath))
 		settingsPath = CONF_GetSettingsPath(CONF_AUTO_LOADER_USER)
 		WAVE/Z/T fileList = GetAllFilesRecursivelyFromPath(settingsPath, regex = "(?i)\.json$", resolveAliases = 1)
 	endif
