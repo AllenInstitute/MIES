@@ -2021,6 +2021,14 @@ static Function AllEventGraph([STRUCT IUTF_mData &m])
 	WAVE/T dispTraces = GetTracesHelper(extAllGraph, 1 + 2^2)
 	Make/FREE/T dispTracesRef = {"T000000", "T000002"}
 	CHECK_EQUAL_TEXTWAVES(dispTracesRef, dispTraces)
+
+	// a forced update stores the new state in the user data of each trace
+	MIES_PSX#PSX_UpdateEventWaves(win, val = PSX_REJECT, index = 2, stateType = PSX_STATE_EVENT)
+	MIES_PSX#PSX_UpdateAllEventGraph(win, forceSingleEventUpdate = 1)
+
+	CHECK_EQUAL_STR(TUD_GetUserData(extAllGraph, "T000000", "Event State"), num2str(PSX_UNDET))
+	CHECK_EQUAL_STR(TUD_GetUserData(extAllGraph, "T000002", "Event State"), num2str(PSX_REJECT))
+	CHECK_EQUAL_STR(TUD_GetUserData(extAllGraph, "T000002", "traceHidden"), "1")
 End
 
 static Function JumpToUndet()

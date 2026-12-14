@@ -2328,7 +2328,7 @@ static Function PSX_AdaptColorsInAllEventGraph(string win, [variable forceAverag
 		ACC_HideTracesAndColor(extAllGraph, traceNames, numSingleEventTraces, hideTracesNew, colorsNew)
 
 		WAVE indexHelper = hideTracesNew
-		indexHelper[] = TUD_SetUserDataFromWaves(extAllGraph, traceNames[i],                                                    \
+		indexHelper[] = TUD_SetUserDataFromWaves(extAllGraph, traceNames[p],                                                    \
 		                                         {PSX_TUD_FIT_STATE_KEY, PSX_TUD_EVENT_STATE_KEY, PSX_TUD_TRACE_HIDDEN_KEY},    \
 		                                         {num2str(fitStateNew[p]), num2str(eventStateNew[p]), num2str(hideTracesNew[p])})
 
