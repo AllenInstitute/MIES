@@ -20,6 +20,24 @@ End
 /// BEGIN ED_AddEntryToLabnotebook
 /// @{
 
+static Function DashboardShowsOutOfRangeDAScaleForPSQ()
+
+	string key, msg
+
+	key = CreateAnaFuncLBNKey(PSQ_DA_SCALE, PSQ_FMT_LBN_DASCALE_OOR)
+	ED_AddEntryToLabnotebook(device, key, {1, NaN, NaN, NaN, NaN, NaN, NaN, NaN, NaN}, unit = LABNOTEBOOK_BINARY_UNIT, overrideSweepNo = 0)
+
+	Make/FREE/D/N=(1, 1, LABNOTEBOOK_LAYER_COUNT) values = NaN
+	Make/FREE/T/N=(3, 1) keys
+	values[0][0][0] = GetUniqueInteger()
+	keys[0][0]      = STIMSET_ACQ_CYCLE_ID_KEY
+	keys[2][0]      = "1"
+	ED_AddEntriesToLabnotebook(values, keys, 0, device, DATA_ACQUISITION_MODE)
+
+	msg = MIES_AD#AD_GetDAScaleFailMsg(GetLBNumericalValues(device), GetLBTextualValues(device), 0, GetDeviceDataPath(device), 0)
+	CHECK_EQUAL_STR(msg, "Failure as the future DAScale would be out of range")
+End
+
 Function/WAVE AE_GenerateValidNum_IGNORE()
 
 	Make/D/FREE/N=(LABNOTEBOOK_LAYER_COUNT) values = ((p == 0) ? 0 : NaN)
