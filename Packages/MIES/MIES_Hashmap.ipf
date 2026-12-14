@@ -559,8 +559,6 @@ threadsafe static Function/WAVE HM_UpgradeImpl(WAVE/WAVE hashmap)
 		endif
 	endfor
 
-	SetWaveVersion(result, HM_HASHMAP_WAVE_VERSION)
-
 	return result
 End
 

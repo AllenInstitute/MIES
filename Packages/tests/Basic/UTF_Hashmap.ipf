@@ -827,6 +827,7 @@ static Function UpgradeWorksText()
 
 	modCount = WaveModCount(hashmap_text_version0)
 	WAVE hashmap = HM_Upgrade(hashmap_text_version0)
+	CHECK_EQUAL_VAR(GetWaveVersion(hashmap), HM_HASHMAP_WAVE_VERSION)
 	CHECK_EQUAL_VAR(modCount, WaveModCount(hashmap_text_version0))
 
 	WAVE/Z/T keys = HM_GetAllKeys(hashmap)
