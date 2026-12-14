@@ -844,4 +844,9 @@ static Function UpgradeWorksText()
 	[value, found] = HM_GetEntryAsString(hashmap, "71869")
 	CHECK_EQUAL_VAR(found, 1)
 	CHECK_EQUAL_STR(value, "mnop")
+
+	Duplicate/WAVE/FREE hashmap_text_version0, hashmap_empty_buggy
+	hashmap_empty_buggy[] = $""
+	CHECK_WAVE(HM_Upgrade(hashmap_empty_buggy), NULL_WAVE)
+	CHECK_NO_RTE()
 End

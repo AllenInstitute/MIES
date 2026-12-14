@@ -490,7 +490,7 @@ threadsafe Function/WAVE HM_Upgrade(WAVE/WAVE hashmap)
 
 	AssertOnAndClearRTError()
 	try
-		WAVE wv = HM_UpgradeImpl(hashmap); AbortOnRTE
+		WAVE/Z wv = HM_UpgradeImpl(hashmap); AbortOnRTE
 		return wv
 	catch
 		err = ClearRTError()
@@ -509,6 +509,10 @@ threadsafe static Function/WAVE HM_UpgradeImpl(WAVE/WAVE hashmap)
 	endif
 
 	// BEGIN wave layout no version
+	if(!WaveExists(hashmap[HM_MGMT_ROW]) || !WaveExists(hashmap[HM_HASHMAP_ROW]))
+		return $""
+	endif
+
 	WAVE old_usedRows = WaveRef(hashmap[HM_MGMT_ROW], row = 0)
 
 	size = DimSize(hashmap[HM_HASHMAP_ROW], ROWS)
