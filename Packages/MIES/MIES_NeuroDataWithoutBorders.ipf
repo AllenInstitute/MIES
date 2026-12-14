@@ -1001,7 +1001,15 @@ static Function NWB_AppendStoredTestPulses(string device, variable nwbVersion, v
 
 	for(i = 0; i < index; i += 1)
 		sprintf name, "StoredTestPulses_%d", i
-		H5_WriteDataset(locationID, name, wv = storedTP[i], compressionMode = compressionMode, overwrite = 1, writeIgorAttr = 1)
+		WAVE/Z wv = storedTP[i]
+
+		if(!WaveExists(wv))
+			printf "Skipping export of stored testpulse %d as it does not exist.\r", i
+			ControlWindowToFront()
+			continue
+		endif
+
+		H5_WriteDataset(locationID, name, wv = wv, compressionMode = compressionMode, overwrite = 1, writeIgorAttr = 1)
 
 		if(nwbVersion == 2)
 			WriteNeuroDataType(locationID, name, "TestpulseRawData")
