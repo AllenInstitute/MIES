@@ -216,7 +216,7 @@ Function TPM_BkrdTPFuncMD(STRUCT BackgroundStruct &s)
 					endif
 					if(V_FIFOChunks > TPM_NI_FIFO_THRESHOLD_SIZE)
 						HW_NI_StopAcq(deviceID)
-						HW_NI_PrepareAcq(deviceID, TEST_PULSE_MODE)
+						HW_NI_PrepareAcq(deviceID, TEST_PULSE_MODE, ADCConfig = ROVar(GetDeviceADCConfig(device)))
 						HW_StartAcq(HARDWARE_NI_DAC, deviceID, triggerMode = HARDWARE_DAC_DEFAULT_TRIGGER)
 						tpCounter           = 0
 						lastAcqStartTimeUTC = ParseIsO8601TimeStamp(RoStr(GetLastAcquisitionStartTime(device)))
