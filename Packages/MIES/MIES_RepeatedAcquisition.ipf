@@ -53,7 +53,7 @@ static Function RA_HandleITI_MD(string device)
 
 		funcList = "RA_CounterMD(\"" + device + "\")"
 
-		if(ITI <= 0 && !IsBackgroundTaskRunning("ITC_TimerMD")) // we are the only device currently
+		if(ITI <= 0 && !IsBackgroundTaskRunning(TASKNAME_TIMERMD)) // we are the only device currently
 			ExecuteListOfFunctions(funcList)
 			return NaN
 		endif
