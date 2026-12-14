@@ -197,6 +197,16 @@ static Function/WAVE GetITCDevices()
 	return DeviceNameGeneratorMD1()
 End
 
+static Function/WAVE GetNIDevices()
+
+#ifdef TESTS_WITH_NI_HARDWARE
+	return DeviceNameGeneratorMD1()
+#else
+	Make/FREE/T/N=0 wv
+	return wv
+#endif // TESTS_WITH_NI_HARDWARE
+End
+
 static Function/WAVE GetChannelNumbersForDATTL()
 
 	string list
