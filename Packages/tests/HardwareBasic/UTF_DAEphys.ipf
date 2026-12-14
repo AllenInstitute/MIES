@@ -302,6 +302,23 @@ Function AllChannelControlsWork([string str])
 End
 
 // UTF_TD_GENERATOR DataGenerators#DeviceNameGeneratorMD1
+static Function BlowoutRequiresAnAmplifier([string str])
+
+	// the locked device has no amplifiers
+	ACD_CreateLockedDAEphys(str)
+
+	// MIES_* is reserved for builtin stimsets, so use a third party one
+	DFREF dfr = GetSetFolder(CHANNEL_TYPE_DAC)
+	Make/D/N=100 dfr:MIES_Blowout_DA_0
+
+	if(!IsControlDisabled(str, "Check_Settings_BkgTP"))
+		PGC_SetAndActivateControl(str, "Check_Settings_BkgTP", val = CHECKBOX_SELECTED)
+	endif
+
+	CHECK_EQUAL_VAR(MIES_BWO#BWO_CheckGlobalSettings(str), 0)
+End
+
+// UTF_TD_GENERATOR DataGenerators#DeviceNameGeneratorMD1
 Function CheckIfConfigurationRestoresMCCFilterGain([string str])
 
 	string rewrittenConfig, fName
