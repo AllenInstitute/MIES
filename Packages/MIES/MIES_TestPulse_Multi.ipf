@@ -267,7 +267,8 @@ Function TPM_BkrdTPFuncMD(STRUCT BackgroundStruct &s)
 		SCOPE_UpdateGraph(device, TEST_PULSE_MODE)
 
 		if(GetKeyState(0) & ESCAPE_KEY)
-			DQ_StopOngoingDAQ(device, DQ_STOP_REASON_ESCAPE_KEY)
+			DQ_StopOngoingDAQAllLocked(DQ_STOP_REASON_ESCAPE_KEY)
+			return 1
 		endif
 	endfor
 
