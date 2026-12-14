@@ -249,6 +249,10 @@ Test categories:
 - Test cases must not leave any new permanent objects in their data folder hierarchy
 - If the same test is applied for different input data then a single test case has to be created and the input data provided through a data generator function
 - Data generator functions must be in Packages/tests/UTF_DataGenerators.ipf and declared as static
+- Test cases for specific hardware select it with a data generator like `DataGenerators#GetITCDevices`,
+  which returns no devices for the other hardware types, instead of enclosing the test case in
+  `#ifdef TESTS_WITH_*_HARDWARE`. So all hardware types have the same number of test cases, and some
+  of them are just skipped
 - Any new utility function that is created for a generic task in either MIES_Utilities*.ipf or MIES_MiesUtilities*.ipf must have its own test cases
 - Test cases may call static MIES functions by prefixing the ModuleName defined in the MIES procedure files when AUTOMATED_TESTING is defined
 - Run a single test case via `RunWithOpts(testcase="TestName", testsuite="UTF_SomeFile.ipf")`
