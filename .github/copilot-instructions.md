@@ -253,6 +253,10 @@ Test categories:
   which returns no devices for the other hardware types, instead of enclosing the test case in
   `#ifdef TESTS_WITH_*_HARDWARE`. So all hardware types have the same number of test cases, and some
   of them are just skipped
+- Special cases for tests in production code, e.g. reading the override results with
+  `TestOverrideActive()`/`GetOverrideResults()`, must be enclosed in `#ifdef AUTOMATED_TESTING` ...
+  `#endif // AUTOMATED_TESTING`, which makes it much less likely that test code interferes with
+  production code
 - Any new utility function that is created for a generic task in either MIES_Utilities*.ipf or MIES_MiesUtilities*.ipf must have its own test cases
 - Test cases may call static MIES functions by prefixing the ModuleName defined in the MIES procedure files when AUTOMATED_TESTING is defined
 - Run a single test case via `RunWithOpts(testcase="TestName", testsuite="UTF_SomeFile.ipf")`
