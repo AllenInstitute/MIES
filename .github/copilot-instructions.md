@@ -136,6 +136,11 @@ functions, is the separate `PerformSubsystemEntry_TS()`, which does wrap
   hook(...)=`/`tooltipHook(...)=` functions; functions invoked only via `Menu`/`TablePopup`/
   `userdata(Items)=` popup-extension buttons (these start from interpreted Igor Pro mode, not a
   normal function-call chain)
+- Do not add it to the public functions of the utility files (`MIES_Utilities_*.ipf`,
+  `MIES_MiesUtilities_*.ipf`, `MIES_GlobalStringAndVariableAccess.ipf`), including replacements of
+  XOP functions: the guard is meant for calls between MIES modules, and utilities are called from
+  within them. The only guarded function there is the asynchronous readout callback
+  `UploadJSONPayloadAsyncReadout`, which the async framework calls
 
 ### Conditional Compilation Branches (`#if exists(...) / #else`)
 
