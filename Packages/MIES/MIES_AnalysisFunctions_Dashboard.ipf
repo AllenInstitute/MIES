@@ -712,21 +712,23 @@ static Function/S AD_GetDAScaleFailMsg(WAVE numericalValues, WAVE/T textualValue
 				return msg
 			endif
 
-			numRequiredFISlopeReached = AFH_GetAnalysisParamNumerical("NumSweepsWithSaturation", params, defValue = PSQ_DA_NUM_SWEEPS_SATURATION)
+			// same order as in PSQ_DS_AdaptiveIsFinished
+			key                       = CreateAnaFuncLBNKey(PSQ_DA_SCALE, PSQ_FMT_LBN_DA_AT_FUTURE_DASCALES_PASS, query = 1)
+			measuredAllFutureDAScales = GetLastSettingIndep(numericalValues, sweepNo, key, UNKNOWN_MODE)
 
-			if(numFISlopeReached < numRequiredFISlopeReached)
-				sprintf msg, "Failure as we did not reach enough sweeps with passing fISlope QC (target: %d reached: %d)", numRequiredFISlopeReached, numFISlopeReached
+			if(!measuredAllFutureDAScales)
+				sprintf msg, "Could not acquire all requested future DAScale values"
 			endif
 
 			if(!IsEmpty(msg))
 				return msg
 			endif
 
-			key                       = CreateAnaFuncLBNKey(PSQ_DA_SCALE, PSQ_FMT_LBN_DA_AT_FUTURE_DASCALES_PASS, query = 1)
-			measuredAllFutureDAScales = GetLastSettingIndep(numericalValues, sweepNo, key, UNKNOWN_MODE)
+			numRequiredFISlopeReached = AFH_GetAnalysisParamNumerical("NumSweepsWithSaturation", params, defValue = PSQ_DA_NUM_SWEEPS_SATURATION)
+			numFISlopeReached         = PSQ_DS_GetNumFISlopeReachedPasses(numericalValues, textualValues, sweepNo, headstage)
 
-			if(!measuredAllFutureDAScales)
-				sprintf msg, "Could not acquire all requested future DAScale values"
+			if(numFISlopeReached < numRequiredFISlopeReached)
+				sprintf msg, "Failure as we did not reach enough sweeps with passing fISlope QC (target: %d reached: %d)", numRequiredFISlopeReached, numFISlopeReached
 			endif
 
 			if(!IsEmpty(msg))

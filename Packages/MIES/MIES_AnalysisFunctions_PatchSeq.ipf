@@ -3654,6 +3654,22 @@ static Function PSQ_DS_AdaptiveIsFinished(string device, variable sweepNo, varia
 	return PSQ_DS_ConsecutivePasses(sweepPassed, fitSlopeReached, numSweepsWithSaturation, numSweepsWithSaturation)
 End
 
+/// @brief Return the number of sweeps with passing f-I slope QC of an adaptive PSQ_DAScale set as seen by its set QC
+///
+/// This includes the sweeps of the earlier Rheobase/Supra/Adaptive sets, see PSQ_DS_GetLabnotebookData().
+Function PSQ_DS_GetNumFISlopeReachedPasses(WAVE numericalValues, WAVE textualValues, variable sweepNo, variable headstage)
+
+	variable emptySCI
+
+	PerformSubsystemEntry()
+
+	[WAVE fISlopeReached, emptySCI] = PSQ_DS_GetLabnotebookData(numericalValues, textualValues, sweepNo, headstage, PSQ_DS_FI_SLOPE_REACHED_PASS)
+
+	fISlopeReached[] = (fISlopeReached[p] == 1)
+
+	return Sum(fISlopeReached)
+End
+
 /// @brief Return the truth that we have the required number of passes
 ///
 /// It is assumed that `checkQC` is a value which is calculated for two neighbouring sweeps.
