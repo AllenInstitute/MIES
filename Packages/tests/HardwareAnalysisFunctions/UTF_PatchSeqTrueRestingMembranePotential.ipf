@@ -23,6 +23,7 @@
 ///  PS_VM7a     ✓                     [12,13,14]          [12,13,14]          [1, 0]             ✓                  3                      500                   0                     0                     ✓                      StimulusSetA_DA_0   StimulusSetB_DA_0
 ///  PS_VM7b     ✓                     [12,13,14]          [12,13,14]          0                  -                  3                      500                   0                     0                     ✓                      StimulusSetA_DA_0   StimulusSetB_DA_0
 ///  PS_VM8      ✓                     [12,13,14]          [12,13,14]          0                  ✓                  3                      500                   0                     0                     -                      StimulusSetA_DA_0   StimulusSetB_DA_0
+///  PS_VM9      ✓                     [12,13,14]          [12,13,14]          300                ✓                  1                      500                   0                     inf                   ✓                      StimulusSetA_DA_0   StimulusSetB_DA_0
 /// =========== ===================== =================== =================== ================== =================== ====================== ===================== ===================== ===================== ====================== =================== ============================
 ///
 /// @endrst
@@ -1413,4 +1414,68 @@ static Function PS_VM8_REENTRY([string str])
 
 	CommonAnalysisFunctionChecks(str, sweepNo, entries[%setPass])
 	CheckBaselineChunks(str, {20, 520})
+End
+
+static Function PS_VM9_preAcq(string device)
+
+	PS_VM7_preAcq(device)
+End
+
+// UTF_TD_GENERATOR DataGenerators#DeviceNameGeneratorMD1
+static Function PS_VM9([string str])
+
+	[STRUCT ACD_DAQSettings s] = PS_GetDAQSettings(str)
+	ACD_AcquireData(s, str)
+
+	WAVE wv = PSQ_CreateOverrideResults(str, PSQ_TEST_HEADSTAGE, PSQ_TRUE_REST_VM)
+
+	wv[][][0] = 1
+
+	// number of spikes, the override places them at 300 ms
+	wv[][][1] = 300
+
+	// average voltages
+	// chunk 0
+	wv[0][0][2] = 12
+	wv[0][1][2] = 13
+	wv[0][2][2] = 14
+
+	// chunk 1
+	wv[1][0][2] = 12
+	wv[1][1][2] = 13
+	wv[1][2][2] = 14
+
+	// async QC
+	wv[][][3] = 1
+End
+
+static Function PS_VM9_REENTRY([string str])
+
+	variable sweepNo
+
+	[WAVE/WAVE entries, sweepNo] = GetEntries_IGNORE(str)
+
+	CHECK_EQUAL_WAVES(entries[%spikePass], {0}, mode = WAVE_DATA)
+
+	WAVE   overrideResults = GetOverrideResults()
+	WAVE/Z blankedAD       = JWN_GetNumericWaveFromWaveNote(overrideResults, "/BlankedADData")
+	REQUIRE_WAVE(blankedAD, NUMERIC_WAVE)
+
+	WAVE sweepWave = GetSweepWave(str, sweepNo)
+	WAVE singleAD  = AFH_ExtractOneDimDataFromSweep(str, sweepWave, PSQ_TEST_HEADSTAGE, XOP_CHANNEL_TYPE_ADC)
+	REQUIRE_EQUAL_VAR(DimSize(blankedAD, ROWS), DimSize(singleAD, ROWS))
+	CopyScales singleAD, blankedAD
+
+	// SpikeFailureIgnoredTime is 10 ms around the spikes
+	Duplicate/FREE/R=(296, 304) singleAD, aroundSpikes
+	MatrixOp/FREE aroundSpikesAbs = abs(aroundSpikes)
+	CHECK_GT_VAR(WaveMax(aroundSpikesAbs), 0)
+
+	Duplicate/FREE/R=(296, 304) blankedAD, aroundSpikesBlanked
+	CHECK_EQUAL_VAR(WaveMin(aroundSpikesBlanked), 0)
+	CHECK_EQUAL_VAR(WaveMax(aroundSpikesBlanked), 0)
+
+	Duplicate/FREE/R=(320, 330) singleAD, afterSpikes
+	Duplicate/FREE/R=(320, 330) blankedAD, afterSpikesBlanked
+	CHECK_EQUAL_WAVES(afterSpikesBlanked, afterSpikes, mode = WAVE_DATA)
 End
