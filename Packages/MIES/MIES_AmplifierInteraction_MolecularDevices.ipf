@@ -229,6 +229,15 @@ Function AI_MCC_UpdateDependentSettings(string device, variable headStage, varia
 				endif
 			catch
 				ClearRTError()
+
+				if(DAG_GetHeadstageMode(device, headstage) != clampMode)
+					DAP_ChangeHeadStageMode(device, clampMode, headstage, MCC_SKIP_UPDATES)
+				endif
+
+				if(oldTab != 0)
+					PGC_SetAndActivateControl(device, "ADC", val = oldTab)
+				endif
+
 				if(DAG_GetNumericalValue(device, "check_Settings_SyncMiesToMCC"))
 					printf "(%s) The pipette offset for %s of headstage %d is invalid.\r", device, ConvertAmplifierModeToString(oppositeMode), headstage
 				endif
