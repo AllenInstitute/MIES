@@ -473,7 +473,7 @@ Function CreateTiledChannelGraph(string graph, WAVE config, variable sweepNo, WA
 					else
 						samplingIntervalFactor = samplingIntDA / samplingIntSweep
 						startIndexSweep        = rangeStartDAPoints * samplingIntervalFactor
-						endIndexSweep          = rangeEndDAPoints * samplingIntervalFactor
+						endIndexSweep          = min(rangeEndDAPoints * samplingIntervalFactor, DimSize(wv, ROWS) - 1)
 
 						horizAxis = vertAxis + "_b"
 						sprintf traceRange, "[%d,%d][0]", startIndexSweep, endIndexSweep

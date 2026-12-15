@@ -254,6 +254,16 @@ static Function AverageTracesUseDDAQRegions()
 	CheckAverageTraceRegions(win, 4)
 End
 
+static Function AverageTracesUseOodDAQRegions()
+
+	string win
+
+	win = OpenDDAQFileWithAverages({2, 3})
+
+	// twelve regions for each of the two headstages, shown for both headstages
+	CheckAverageTraceRegions(win, 48)
+End
+
 /// UTF_TD_GENERATOR HistoricDataHelpers#GetHistoricDataFilesForSweepBackups
 static Function SweepBrowserWithoutBackupWaves([string str])
 
