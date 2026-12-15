@@ -697,6 +697,56 @@ static Function StatsRangeTesting()
 	CHECK_EQUAL_TEXTWAVES(comboKeys, comboKeysRef)
 End
 
+static Function StatsSeparatesChannels()
+
+	string formulaGraph, browser, device, id, prop, stateAsStr, postProc, comboKeyA, comboKeyB
+
+	[browser, device, formulaGraph] = CreateFakeDataBrowserWithSweepFormulaGraph()
+
+	id = "myID"
+
+	// events of AD0
+	[WAVE rangeA, WAVE selectDataA, WAVE/WAVE selectDataCompArrayA] = GetFakeRangeAndSelectData(browser)
+	selectDataA[0][%CHANNELNUMBER]                                  = 0
+
+	comboKeyA = MIES_PSX#PSX_GenerateComboKey(browser, selectDataA, rangeA)
+
+	WAVE psxEventA = GetPSXEventWaveAsFree()
+	Redimension/N=(10, -1) psxEventA
+	FillEventWave_IGNORE(psxEventA, id, comboKeyA)
+
+	// events of AD1 in the same sweep and range
+	[WAVE rangeB, WAVE selectDataB, WAVE/WAVE selectDataCompArrayB] = GetFakeRangeAndSelectData(browser)
+	selectDataB[0][%CHANNELNUMBER]                                  = 1
+
+	comboKeyB = MIES_PSX#PSX_GenerateComboKey(browser, selectDataB, rangeB)
+
+	WAVE psxEventB = GetPSXEventWaveAsFree()
+	Redimension/N=(10, -1) psxEventB
+	FillEventWave_IGNORE(psxEventB, id, comboKeyB)
+
+	Make/FREE/WAVE psxEventContainer = {psxEventA, psxEventB}
+	MIES_PSX#PSX_StoreIntoResultsWave(browser, SFH_RESULT_TYPE_PSX_EVENTS, psxEventContainer, id)
+
+	prop       = "weightedTau"
+	stateAsStr = MIES_PSX#PSX_StateToString(PSX_ACCEPT)
+	postProc   = "nothing"
+
+	Make/FREE/N=(0)/WAVE selectDataCompArray
+	Concatenate/NP=(ROWS)/FREE/WAVE {selectDataCompArrayA, selectDataCompArrayB}, selectDataCompArray
+	WAVE/WAVE results = MIES_PSX#PSX_OperationStatsImpl(browser, id, selectDataCompArray, prop, stateAsStr, postProc)
+	REQUIRE_EQUAL_VAR(DimSize(results, ROWS), 2)
+
+	// the results of each channel only hold its own three accepted events
+	Make/T/FREE comboKeysRef = {comboKeyA, comboKeyA, comboKeyA}
+	WAVE/T comboKeys = JWN_GetTextWaveFromWaveNote(results[0], SF_META_USER_GROUP + PSX_JWN_COMBO_KEYS_NAME)
+	CHECK_EQUAL_TEXTWAVES(comboKeys, comboKeysRef)
+
+	Make/T/FREE comboKeysRef = {comboKeyB, comboKeyB, comboKeyB}
+	WAVE/T comboKeys = JWN_GetTextWaveFromWaveNote(results[1], SF_META_USER_GROUP + PSX_JWN_COMBO_KEYS_NAME)
+	CHECK_EQUAL_TEXTWAVES(comboKeys, comboKeysRef)
+End
+
 static Function FillEventWave_IGNORE(WAVE psxEvent, string id, string comboKey)
 
 	variable jsonID
