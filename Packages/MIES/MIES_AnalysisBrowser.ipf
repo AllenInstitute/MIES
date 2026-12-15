@@ -2992,7 +2992,7 @@ Function AB_ButtonProc_LoadSweeps(STRUCT WMButtonAction &ba) : ButtonControl
 			AB_CheckPanelVersion(ba.win)
 
 			sbTitle = GetPopupMenuString(ANALYSIS_BROWSER_NAME, "popup_SweepBrowserSelect")
-			if(!CmpStr(sbTitle, "New"))
+			if(!CmpStr(sbTitle, AB_NEW_SWEEPBROWSER))
 				DFREF dfr = SB_OpenSweepBrowser()
 			else
 				sbWin = AB_GetSweepBrowserWindowFromTitle(sbTitle)
@@ -3489,7 +3489,7 @@ Function/S AB_GetSweepBrowserListForPopup()
 	string sbList
 
 	sbList = AB_GetSweepBrowserTitles()
-	sbList = AddListItem("New", sbList)
+	sbList = AddListItem(AB_NEW_SWEEPBROWSER, sbList)
 
 	return sbList
 End
@@ -4265,7 +4265,7 @@ Function AB_OnCloseSweepBrowserUpdatePopup(string closingSweepBrowser)
 		return NaN
 	endif
 	sbTitle = GetPopupMenuString(ANALYSIS_BROWSER_NAME, "popup_SweepBrowserSelect")
-	if(!CmpStr(sbTitle, "New"))
+	if(!CmpStr(sbTitle, AB_NEW_SWEEPBROWSER))
 		return NaN
 	endif
 

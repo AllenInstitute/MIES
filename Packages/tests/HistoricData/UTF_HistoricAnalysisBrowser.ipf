@@ -272,7 +272,7 @@ static Function TestTargetSweepBrowser()
 
 	KillWindow/Z $sBrowser3
 	sbTitle = GetPopupMenuString(ANALYSIS_BROWSER_NAME, "popup_SweepBrowserSelect")
-	CHECK_EQUAL_STR(sbTitle, "New")
+	CHECK_EQUAL_STR(sbTitle, AB_NEW_SWEEPBROWSER)
 
 	KillWindow/Z $abWin
 	KillWindow/Z $sBrowser1
