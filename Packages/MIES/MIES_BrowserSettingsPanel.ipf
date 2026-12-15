@@ -1152,10 +1152,18 @@ Function BSP_RemoveDisabledChannels(WAVE channelSel, WAVE ADCs, WAVE DACs, WAVE 
 	// disable the AD/DA channels not wanted by the headstage setting first
 	// adapt statusHS as well
 	for(i = 0; i < NUM_HEADSTAGES; i += 1)
-		if(!channelSel[i][%HEADSTAGE])
+		if(channelSel[i][%HEADSTAGE])
+			continue
+		endif
+
+		statusHS[i] = 0
+
+		if(WaveExists(statusADC) && IsFinite(statusADC[i]))
 			channelSel[statusADC[i]][%AD] = 0
+		endif
+
+		if(WaveExists(statusDAC) && IsFinite(statusDAC[i]))
 			channelSel[statusDAC[i]][%DA] = 0
-			statusHS[i]                   = 0
 		endif
 	endfor
 
