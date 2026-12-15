@@ -484,6 +484,7 @@ Function SCOPE_UpdateOscilloscopeData(string device, variable dataAcqOrTP, [vari
 	variable tpChannels, numADCs, numDACs, tpLengthPointsADC, tpStart, tpEnd, tpStartPos
 	variable TPChanIndex, saveTP, clampAmp, timeSinceAcqStart, tpCounter
 	variable headstage, fifoLatest, channelIndex
+	variable debugNow, debugStopCollectionPoint, debugTimeStamp, debugTPLenDAC, debugDTADC, debugDTDAC
 	string hsList
 
 	if(dataAcqOrTP == TEST_PULSE_MODE)
@@ -608,6 +609,22 @@ Function SCOPE_UpdateOscilloscopeData(string device, variable dataAcqOrTP, [vari
 			tpInput.timeStampUTC  = acqStartTimeUTC + timeSinceAcqStart
 			tpInput.timeStamp     = UTCTimeToLocal(tpInput.timeStampUTC)
 			tpInput.sendTPMessage = 1
+
+			// DEBUG for the ITC18 CI runner, do not merge
+			debugNow = DateTimeInUTC()
+			if(!(tpInput.timeStampUTC < debugNow) || (dataAcqOrTP == DATA_ACQUISITION_MODE && i == 0))
+				debugStopCollectionPoint = ROVar(GetStopCollectionPoint(device))
+				WAVE debugDAC = scaledDataWave[0]
+				debugTimeStamp = tpInput.timeStampUTC
+				debugTPLenDAC  = tpInput.tpLengthPointsDAC
+				debugDTADC     = tpInput.samplingIntervalADC
+				debugDTDAC     = tpInput.samplingIntervalDAC
+				WAVE debugADC = scaledDataWave[numDACs]
+				printf "DEBUGTS %s mode=%d hw=%d failing=%d start=%s\r", device, dataAcqOrTP, hardwareType, (debugTimeStamp >= debugNow), ROStr(GetLastAcquisitionStartTime(device))
+				printf "DEBUGTS acqStartUTC=%.6f now=%.6f elapsedReal=%.6f timeStampUTC=%.6f ahead=%.6f timeSinceAcqStart=%.6f\r", acqStartTimeUTC, debugNow, debugNow - acqStartTimeUTC, debugTimeStamp, debugTimeStamp - debugNow, timeSinceAcqStart
+				printf "DEBUGTS i=%d tpCounter=%d tpStart=%d tpEnd=%d fifoPos=%g fifoPosGlobal=%g fifoLatest=%g stopCollectionPoint=%g\r", i, tpCounter, tpStart, tpEnd, fifoPos, fifoPosGlobal, fifoLatest, debugStopCollectionPoint
+				printf "DEBUGTS tpLenADC=%g tpLenDAC=%g dtADC=%g dtDAC=%g configDAC=%g configADC=%g numDACs=%d numADCs=%d sizeDAC0=%d sizeADC0=%d fifoTime=%.6f\r", tpLengthPointsADC, debugTPLenDAC, debugDTADC, debugDTDAC, GetSamplingInterval(config, XOP_CHANNEL_TYPE_DAC), GetSamplingInterval(config, XOP_CHANNEL_TYPE_ADC), numDACs, numADCs, DimSize(debugDAC, ROWS), DimSize(debugADC, ROWS), fifoLatest * debugDTADC * MILLI_TO_ONE
+			endif
 
 			ASSERT(tpInput.timeStampUTC < DateTimeInUTC(), "Invalid timestamp ordering")
 
