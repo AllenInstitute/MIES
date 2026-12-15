@@ -233,6 +233,8 @@ Function SCOPE_CreateGraph(string device, variable dataAcqOrTP)
 	steadyColor.blue = SCOPE_BLUE
 	activeHeadStage  = DAG_GetNumericalValue(device, "slider_DataAcq_ActiveHeadstage")
 
+	[showSteadyStateResistance, showPeakResistance, showPowerSpectrum] = SCOPE_GetCheckBoxesForAddons(device, dataAcqOrTP)
+
 	[axisMinTop, axisMaxTop] = GetAxisRange(graph, AXIS_SCOPE_TP_TIME, mode = AXIS_RANGE_INC_AUTOSCALED)
 	if((dataAcqOrTP != TEST_PULSE_MODE || !showPowerSpectrum) && scopeScaleMode == GUI_SETTING_OSCI_SCALE_FIXED)
 		WAVE previousADAxesProperties = GetAxesProperties(graph, axesRegexp = AXIS_SCOPE_AD_REGEXP, orientation = AXIS_ORIENTATION_LEFT, mode = AXIS_RANGE_INC_AUTOSCALED)
@@ -240,8 +242,6 @@ Function SCOPE_CreateGraph(string device, variable dataAcqOrTP)
 
 	RemoveTracesFromGraph(graph)
 	RemoveAnnotationsFromGraph(graph)
-
-	[showSteadyStateResistance, showPeakResistance, showPowerSpectrum] = SCOPE_GetCheckBoxesForAddons(device, dataAcqOrTP)
 
 	for(i = 0; i < numADChannels; i += 1)
 		chanTPmode = (ADCmode[i] == DAQ_CHANNEL_TYPE_TP)

@@ -1011,6 +1011,10 @@ Function SetAxesProperties(string graph, WAVE props, [string axesRegexp, variabl
 
 	numRows = DimSize(props, ROWS)
 
+	if(numRows == 0)
+		return NaN
+	endif
+
 	list = AxisList(graph)
 
 	if(!ParamIsDefault(axesRegexp))

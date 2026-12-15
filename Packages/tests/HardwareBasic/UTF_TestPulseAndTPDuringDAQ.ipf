@@ -1334,6 +1334,34 @@ static Function RunPowerSpectrum_REENTRY([string str])
 	CHECK_EQUAL_WAVES(powerSpectrum, {NaN, NaN, NaN, NaN, NaN, NaN, NaN, NaN, 1}, mode = WAVE_DATA)
 End
 
+static Function PowerSpectrumWithFixedScaling_PreAcq(string device)
+
+	PGC_SetAndActivateControl(device, "Popup_Settings_OsciUpdMode", val = GUI_SETTING_OSCI_SCALE_FIXED)
+End
+
+// UTF_TD_GENERATOR DataGenerators#DeviceNameGeneratorMD1
+static Function PowerSpectrumWithFixedScaling([string str])
+
+	[STRUCT ACD_DAQSettings s] = ACD_InitDAQSettingsFromString("MD1_RA0_I0_L0_BKG1_TP1" + "__HS0_DA0_AD0_CM:VC:")
+
+	ACD_AcquireData(s, str)
+
+	CtrlNamedBackGround EnablePowerSpectrum, start=(ticks + 120), period=1, proc=EnablePowerSpectrumWithFixedAxis_IGNORE
+End
+
+static Function PowerSpectrumWithFixedScaling_REENTRY([string str])
+
+	string graph
+
+	CHECK_EQUAL_VAR(DAG_GetNumericalValue(str, "check_settings_show_power"), 1)
+
+	// the fixed range of the time domain is not used for the power spectrum
+	graph = SCOPE_GetGraph(str)
+	GetAxis/W=$graph/Q AD0
+	CHECK_NEQ_VAR(V_min, -1234)
+	CHECK_NEQ_VAR(V_max, 1234)
+End
+
 // UTF_TD_GENERATOR DataGenerators#DeviceNameGeneratorMD1
 static Function TestPulseCachingWorks([string str])
 
