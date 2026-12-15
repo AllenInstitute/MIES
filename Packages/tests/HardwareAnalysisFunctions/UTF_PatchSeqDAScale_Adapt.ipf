@@ -25,7 +25,7 @@
 ///  PS_DS_AD8    ✓                    ✓                            ✓                              ✓                         ✓                      ✓                                  ✓            -                  ✓                  ✓                      ✓                              ✓          ✓             -               def               1                         def                            25                          3                             2                         def                 def                           0
 ///  PS_DS_AD10   ✓                    ✓                            ✓                              ✓                         ✓                      ✓                                  ✓            -                  -                  ✓                      -                              ✓          ✓             -               def               2                         def                            25                          1.2                           2                         def                 def                           0
 ///  PS_DS_AD12   [✓,-,✓,✓,✓,✓]        ✓                            ✓                              ✓                         ✓                      ✓                                  ✓            [-,-,✓,-,✓,-,]     [-,-,✓,-,-,-,]     ✓                      [-,✓,-,-,-,✓]                  ✓          ✓             [-,-,-,✓,-,✓]   def               2                         def                            25                          3                             1.1                       def                 def                           0
-///  PS_DS_AD13   ✓                    ✓                            ✓                              ✓                         ✓                      ✓                                  ✓            -                  -                  ✓                      ✓                              ✓          -             -               def               2                         def                            25                          3                             0.5                       def                 def                           0
+///  PS_DS_AD13   ✓                    ✓                            ✓                              ✓                         ✓                      ✓                                  ✓            -                  ✓                  ✓                      ✓                              ✓          -             -               def               2                         def                            25                          3                             0.5                       def                 def                           0
 ///  PS_DS_AD14   ✓                    ✓                            ✓                              ✓                         ✓                      ✓                                  [-,✓ ]       -                  [-,-,✓]            ✓                      [-,-,✓]                        ✓          ✓             -               def               1                         def                            25                          3                             2                         def                 def                           0
 ///  PS_DS_AD15   ✓                    ✓                            ✓                              ✓                         ✓                      ✓                                  [-,✓ ]       -                  ✓                  ✓                      -                              ✓          ✓             [-,-,✓ ]        def               1                         def                            25                          3                             2                         def                 def                           0
 ///  PS_DS_AD16   ✓                    [-,-,✓,-,✓]                  ✓                              ✓                         ✓                      ✓                                  ✓            -                  [-,-,✓,✓,✓]        ✓                      [✓,✓,-,✓,✓]                    ✓          ✓             -               def               2                         def                            25                          3                             1.1                       def                 def                           0
@@ -1993,7 +1993,7 @@ static Function PS_DS_AD13_preAcq(string device)
 	Make/FREE/D DAScalesFromRhSuAd = {1, 1.2}
 	JWN_SetWaveInWaveNote(overrideResults, "DAScalesRhSuAd", DAScalesFromRhSuAd)
 
-	Make/FREE/D apFrequenciesFromRhSuAd = {5, 15}
+	Make/FREE/D apFrequenciesFromRhSuAd = {12.6, 15}
 	JWN_SetWaveInWaveNote(overrideResults, "APFrequenciesRhSuAd", apFrequenciesFromRhSuAd)
 End
 
@@ -2031,18 +2031,18 @@ static Function PS_DS_AD13_REENTRY([string str])
 	CHECK_EQUAL_WAVES(entries[%fillinPass], {0}, mode = WAVE_DATA)
 
 	CHECK_EQUAL_WAVES(entries[%futureDAScalesPass], {1}, mode = WAVE_DATA)
-	CHECK_EQUAL_WAVES(entries[%fiSlopeReachedPass], {0}, mode = WAVE_DATA)
+	CHECK_EQUAL_WAVES(entries[%fiSlopeReachedPass], {1}, mode = WAVE_DATA)
 	CHECK_EQUAL_WAVES(entries[%fiNegSlopePass], {0}, mode = WAVE_DATA)
 	CHECK_EQUAL_WAVES(entries[%enoughFIPointsPass], {1}, mode = WAVE_DATA)
 	CHECK_EQUAL_WAVES(entries[%fiSlopeReachedPassFromRhSuAd], {0}, mode = WAVE_DATA)
 	CHECK_EQUAL_WAVES(entries[%fiNegSlopesPassFromRhSuAd], {0}, mode = WAVE_DATA)
 	CHECK_EQUAL_WAVES(entries[%fillinPassFromRhSuAd], {0, 0}, mode = WAVE_DATA)
 
-	Make/FREE/D minDAScaleNormRef = {0.005}
-	CHECK_EQUAL_WAVES(entries[%minDaScaleNorm], minDAScaleNormRef, mode = WAVE_DATA, tol = 1e-24)
+	Make/FREE/D minDAScaleNormRef = {0.0208333333333336}
+	CHECK_EQUAL_WAVES(entries[%minDaScaleNorm], minDAScaleNormRef, mode = WAVE_DATA, tol = 1e-6)
 
-	Make/FREE/D maxDAScaleNormRef = {0.015}
-	CHECK_EQUAL_WAVES(entries[%maxDaScaleNorm], maxDAScaleNormRef, mode = WAVE_DATA, tol = 1e-24)
+	Make/FREE/D maxDAScaleNormRef = {0.0625000000000008}
+	CHECK_EQUAL_WAVES(entries[%maxDaScaleNorm], maxDAScaleNormRef, mode = WAVE_DATA, tol = 1e-6)
 
 	[WAVE apFreqRef, WAVE apFreqFromRhSuAd, WAVE DAScalesFromRhSuAd, WAVE sweepPassedFRomRhSuAd] = ExtractRefValuesFromOverride(sweepNo)
 
@@ -2051,21 +2051,22 @@ static Function PS_DS_AD13_REENTRY([string str])
 	CHECK_EQUAL_WAVES(entries[%dascaleFromRhSuAd], DAScalesFromRhSuAd, mode = WAVE_DATA)
 	CHECK_EQUAL_WAVES(entries[%sweepPassFromRhSuAd], sweepPassedFRomRhSuAd, mode = WAVE_DATA)
 
-	Make/FREE/D maxSlopeRef = {4999.99999999999}
-	Make/FREE/D fiSlopeRef = {-2500}
-	Make/FREE/D fiOffsetRef = {45.00000000000023}
-	Make/FREE/T futureDAScalesRef = {"RegRhSuAd:1;"}
+	Make/FREE/D maxSlopeRef = {1199.99999999998}
+	Make/FREE/D fiSlopeRef = {624.999999999999}
+	Make/FREE/D fiOffsetRef = {7.50000000000002}
+	// the regular DAScale 1 was already acquired
+	Make/FREE/T futureDAScalesRef = {"FallbackRhSuAd:2;"}
 
-	Make/FREE/D fiSlopesFromRhSuAdRef = {4999.99999999999}
-	Make/FREE/D fiOffsetsFromRhSuAdRef = {-44.9999999999999}
-	Make/FREE/D DAScalesRef = {1}
+	Make/FREE/D fiSlopesFromRhSuAdRef = {1199.99999999998}
+	Make/FREE/D fiOffsetsFromRhSuAdRef = {0.600000000000163}
+	Make/FREE/D DAScalesRef = {2}
 
 	CHECK_EQUAL_WAVES(entries[%maxSlope], maxSlopeRef, mode = WAVE_DATA, tol = 1e-6)
-	CHECK_WAVE(entries[%fiSlope], NULL_WAVE)
-	CHECK_WAVE(entries[%fiOffset], NULL_WAVE)
+	CHECK_EQUAL_WAVES(entries[%fiSlope], fiSlopeRef, mode = WAVE_DATA, tol = 1e-6)
+	CHECK_EQUAL_WAVES(entries[%fiOffset], fiOffsetRef, mode = WAVE_DATA, tol = 1e-6)
 	CHECK_EQUAL_TEXTWAVES(entries[%futureDAScales], futureDAScalesRef, mode = WAVE_DATA)
 	CHECK_EQUAL_WAVES(entries[%fiSlopesFromRhSuAd], fiSlopesFromRhSuAdRef, mode = WAVE_DATA, tol = 1e-6)
-	CHECK_EQUAL_WAVES(entries[%fiOffsetsFromRhSuAd], fiOffsetsFromRhSuAdRef, mode = WAVE_DATA, tol = 1e-24)
+	CHECK_EQUAL_WAVES(entries[%fiOffsetsFromRhSuAd], fiOffsetsFromRhSuAdRef, mode = WAVE_DATA, tol = 1e-6)
 	CHECK_EQUAL_WAVES(entries[%dascale], DAScalesRef, mode = WAVE_DATA, tol = 1e-24)
 
 	CHECK_WAVE(entries[%oorDAScale], NULL_WAVE)

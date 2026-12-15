@@ -2774,7 +2774,7 @@ static Function/WAVE PSQ_DS_CalculateDAScale(STRUCT PSQ_DS_DAScaleParams &cdp, W
 
 	[type, DAScaleNew] = PSQ_DS_AD_ParseFutureDAScaleEntry(DAScaleWithType[0])
 
-	if(GetRowIndex(DAScaleAll, val = DAScaleNew, tol = DEFAULT_TOL) > 0)
+	if(IsFinite(GetRowIndex(DAScaleAll, val = DAScaleNew, tol = DEFAULT_TOL)))
 		type = SelectString(fromRhSuAd, PSQ_DS_AD_FALLBACK, PSQ_DS_AD_FALLBACK_RHSUAD)
 		WAVE/T DAScaleWithType = PSQ_DS_CalculateDAScaleFallback(cdp, sweepNo, type, DAScaleAll[Inf], apfreq)
 	endif
