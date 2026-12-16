@@ -1528,7 +1528,7 @@ static Function/WAVE PSX_OperationStatsImpl(string graph, string id, WAVE/WAVE s
 	string propLabelAxis, comboKey
 	variable numEquivChannelNumberTypes, numEquivSweeps, i, j, k, index, sweepNo, chanNr, chanType
 	variable state, numRanges, lowerBoundary, upperBoundary, temp, err, mapIndex
-	variable refMarker, idx
+	variable refMarker, idx, cellSweepNo, cellMapIndex
 
 	WAVE/WAVE output = SFH_CreateSFRefWave(graph, SF_OP_PSX_STATS, MINIMUM_WAVE_SIZE)
 
@@ -1549,11 +1549,15 @@ static Function/WAVE PSX_OperationStatsImpl(string graph, string id, WAVE/WAVE s
 
 		for(j = 0; j < numEquivSweeps; j += 1)
 
-			[chanNr, chanType, sweepNo, mapIndex] = PSX_GetSweepEquivKeyAndValue(selectDataEquiv, i, j)
+			[chanNr, chanType, cellSweepNo, cellMapIndex] = PSX_GetSweepEquivKeyAndValue(selectDataEquiv, i, j)
 
-			if(!IsValidSweepNumber(sweepNo))
+			// classes with fewer sweeps have empty cells at the end
+			if(!IsValidSweepNumber(cellSweepNo))
 				break
 			endif
+
+			sweepNo  = cellSweepNo
+			mapIndex = cellMapIndex
 
 			WAVE singleSelectData = SFH_NewSelectDataWave(1, 1)
 
