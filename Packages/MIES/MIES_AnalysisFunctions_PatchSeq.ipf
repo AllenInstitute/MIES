@@ -9444,7 +9444,7 @@ Function/S PSQ_AccessResistanceSmoke_CheckParam(string name, STRUCT CheckParamet
 			break
 		case "MaxAccessToSteadyStateResistanceRatio":
 			val = AFH_GetAnalysisParamNumerical(name, s.params)
-			if(!(val >= 0) && (val <= 100))
+			if(!(val >= 0 && val <= 100))
 				return "Invalid value " + num2str(val)
 			endif
 			break
