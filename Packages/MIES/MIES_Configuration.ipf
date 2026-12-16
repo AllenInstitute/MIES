@@ -541,7 +541,8 @@ End
 /// @param fName file name of configuration file to store DA_Ephys configuration
 static Function CONF_SaveDAEphys(string fName)
 
-	variable i, jsonID, saveMask, saveResult, prevJsonId, prevRigJsonId
+	variable i, saveMask, saveResult, prevJsonId, prevRigJsonId, hasRigFile, err
+	variable jsonID = NaN
 	string out, wName, errMsg, newFileName, newRigFullFilePath, jsonTxt
 
 	wName = GetMainWindow(GetCurrentWindow())
@@ -562,8 +563,10 @@ static Function CONF_SaveDAEphys(string fName)
 		endif
 		JSON_SetJSON(jsonID, EXPCONFIG_RESERVED_DATABLOCK + "/" + EXPCONFIG_JSON_HSASSOCBLOCK, CONF_GetAmplifierSettings(wName))
 		JSON_SetJSON(jsonID, EXPCONFIG_RESERVED_DATABLOCK + "/" + EXPCONFIG_JSON_USERPRESSBLOCK, CONF_GetUserPressure(wName))
-		if(JSON_IsValid(prevRigJsonId))
+		hasRigFile = JSON_IsValid(prevRigJsonId)
+		if(hasRigFile)
 			CONF_RemoveRigElementsFromDAEphysJson(jsonId, prevRigJsonId)
+			JSON_Release(prevRigJsonId)
 		endif
 
 		out = JSON_Dump(jsonID, indent = EXPCONFIG_JSON_INDENT)
@@ -579,8 +582,7 @@ static Function CONF_SaveDAEphys(string fName)
 		if(!IsNaN(saveResult))
 			printf "Configuration saved in %s.\r", GetWindowsPath(fName)
 		endif
-		if(JSON_IsValid(prevRigJsonId) && !IsEmpty(newFileName))
-			JSON_Release(prevRigJsonId)
+		if(hasRigFile && !IsEmpty(newFileName))
 			newRigFullFilePath = GetFolder(newFileName) + GetBaseName(newFileName) + EXPCONFIG_RIGFILESUFFIX
 			newRigFullFilePath = HFSPathToNative(newRigFullFilePath)
 			saveResult         = SaveTextFile(jsonTxt, newRigFullFilePath, fileFilter = EXPCONFIG_FILEFILTER, message = "Save Rig configuration for DA_Ephys panel", savedFileName = newFileName, showDialogOnOverwrite = 1)
@@ -591,7 +593,11 @@ static Function CONF_SaveDAEphys(string fName)
 
 	catch
 		errMsg = getRTErrMessage()
-		if(ClearRTError())
+		err    = ClearRTError()
+		JSON_Release(jsonID, ignoreErr = 1)
+		JSON_Release(prevJsonId, ignoreErr = 1)
+		JSON_Release(prevRigJsonId, ignoreErr = 1)
+		if(err)
 			FATAL_ERROR(errMsg)
 		endif
 
