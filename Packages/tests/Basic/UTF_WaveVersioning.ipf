@@ -246,3 +246,43 @@ Function CWNE_ClearsNoteAndKeepsValidWaveVersion()
 End
 
 /// @}
+
+/// @{ GetTPStorage
+static Function TPStorageUpgradeFromVersion17KeepsLayers()
+
+	string device = "ITC18USB_Dev_0"
+
+	DFREF dfr = GetDeviceTestPulse(device)
+	Make/O/D/N=(2, NUM_HEADSTAGES, 39) dfr:TPStorage/WAVE=wv
+	wv = p + q + r
+	Duplicate/FREE wv, ref
+	MIES_WAVEGETTERS#SetWaveVersion(wv, 17)
+
+	WAVE upgraded = GetTPStorage(device)
+	CHECK_EQUAL_WAVES(upgraded, ref, mode = WAVE_DATA | DIMENSION_SIZES)
+
+	KillWaves upgraded
+End
+
+static Function TPStorageUpgradeFromVersion15FillsNewLayersWithNaN()
+
+	string device = "ITC18USB_Dev_0"
+	variable first, last
+
+	DFREF dfr = GetDeviceTestPulse(device)
+	Make/O/D/N=(2, NUM_HEADSTAGES, 31) dfr:TPStorage/WAVE=wv
+	wv = 1
+	MIES_WAVEGETTERS#SetWaveVersion(wv, 15)
+
+	WAVE upgraded = GetTPStorage(device)
+	CHECK_EQUAL_VAR(DimSize(upgraded, LAYERS), 39)
+
+	first = FindDimLabel(upgraded, LAYERS, "CLAMPAMP")
+	last  = FindDimLabel(upgraded, LAYERS, "SAMPLINGINTERVALDAC")
+	Duplicate/FREE/RMD=[][][first, last] upgraded, newLayers
+	WaveStats/Q/M=1 newLayers
+	CHECK_EQUAL_VAR(V_npnts, 0)
+
+	KillWaves upgraded
+End
+/// @}
