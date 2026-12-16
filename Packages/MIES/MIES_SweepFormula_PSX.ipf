@@ -2538,7 +2538,7 @@ End
 static Function PSX_FitAverage(string win, DFREF averageDFR, WAVE eventOnsetTime, WAVE eventPeakTime, WAVE eventStopTime, WAVE eventKernelAmp, WAVE newState, variable state)
 
 	string specialEventPanel, str, htmlStr, rawCode, browser, msg, fitFunc
-	variable err, numAveragePoints, start, stop, meanStopTime, meanOnsetTime, meanPeakTime, meanKernelAmp
+	variable errAvg, errRise, errDecay, numAveragePoints, start, stop, meanStopTime, meanOnsetTime, meanPeakTime, meanKernelAmp
 	variable xStart, xEnd, yStart, yEnd, riselowerThreshold, riseAndDecayUpperThreshold
 	variable extrema, extrema_t, edge, riseStart, riseStop, decayStart, decayStop, wTau, backwardEdge, onsetX, level
 
@@ -2624,7 +2624,7 @@ static Function PSX_FitAverage(string win, DFREF averageDFR, WAVE eventOnsetTime
 
 	Make/FREE/D/N=5 coefWave
 	Make/FREE/T coeffNames = {"y0", "A", "tau1", "tau2", "X0"}
-	CurveFit/M=0/Q/N=2 dblexp_peak, kwCWave=coefWave, average(riseStart, decayStop)/D=AverageFit; err = GetRTError(1)
+	CurveFit/M=0/Q/N=2 dblexp_peak, kwCWave=coefWave, average(riseStart, decayStop)/D=AverageFit; errAvg = GetRTError(1)
 
 	InputAvg[0][0, 1] = {{"Function"}, {"dblexp_peak"}}
 	InputAvg[1][0, 1] = {{"ChiSq"}, {num2strHighPrec(V_chiSq)}}
@@ -2636,7 +2636,7 @@ static Function PSX_FitAverage(string win, DFREF averageDFR, WAVE eventOnsetTime
 
 	Make/FREE/D/N=5 coefWave
 	Make/FREE/T coeffNames = {"y0", "A1", "tau1", "A2", "tau2"}
-	CurveFit/M=0/Q/N=1 dblexp_XOffset, kwCWave=coefWave, average(riseStart, riseStop)/D=RiseAverageFit; err = GetRTError(1)
+	CurveFit/M=0/Q/N=1 dblexp_XOffset, kwCWave=coefWave, average(riseStart, riseStop)/D=RiseAverageFit; errRise = GetRTError(1)
 
 	wTau = ((coefWave[1] * coefWave[2] + coefWave[3] * coefWave[4]) / (coefWave[1] + coefWave[3]))
 
@@ -2651,7 +2651,7 @@ static Function PSX_FitAverage(string win, DFREF averageDFR, WAVE eventOnsetTime
 
 	Make/FREE/D/N=5 coefWave
 	Make/FREE/T coeffNames = {"y0", "A1", "tau1", "A2", "tau2"}
-	CurveFit/M=0/Q/N=1 dblexp_XOffset, kwCWave=coefWave, average(decayStart, decayStop)/D=DecayAverageFit; err = GetRTError(1)
+	CurveFit/M=0/Q/N=1 dblexp_XOffset, kwCWave=coefWave, average(decayStart, decayStop)/D=DecayAverageFit; errDecay = GetRTError(1)
 
 	wTau = ((coefWave[1] * coefWave[2] + coefWave[3] * coefWave[4]) / (coefWave[1] + coefWave[3]))
 
@@ -2664,12 +2664,12 @@ static Function PSX_FitAverage(string win, DFREF averageDFR, WAVE eventOnsetTime
 	InputDecay[9][0, 1]  = {{"State source"}, {PSX_GetStateTypeFromSpecialPanel(win)}}
 	InputDecay[10][0, 1] = {{"Current combo"}, {ToTrueFalse(PSX_GetrestrictEventsToCurrentCombo(win))}}
 
-	sprintf msg, "Fit in the range [%g, %g] finished with %d (%s)\r", riseStart, decayStop, err, GetErrMessage(err)
+	sprintf msg, "Fits in the range [%g, %g] finished with %d, %d and %d\r", riseStart, decayStop, errAvg, errRise, errDecay
 	DEBUGPRINT(msg)
 
 	SetDataFolder currentDFR
 
-	if(err)
+	if(errAvg || errRise || errDecay)
 		return NaN
 	endif
 
