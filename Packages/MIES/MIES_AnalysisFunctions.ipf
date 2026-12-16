@@ -355,7 +355,7 @@ Function LastStimSet(string device, variable eventType, WAVE DAQDataWave, variab
 
 	PGC_SetAndActivateControl(device, "check_Settings_TPAfterDAQ", val = CHECKBOX_SELECTED)
 
-	LastStimSetRun()
+	LastStimSetRun(device = device)
 
 End
 
@@ -519,15 +519,21 @@ Function InitoodDAQ()
 End
 
 /// @brief Print last full stim set aqcuired
-Function LastStimSetRun()
+///
+/// @param device [optional, defaults to DEFAULT_DEVICE] device
+Function LastStimSetRun([string device])
 
 	variable LastSweep, i, holding_i
 	string StimSet_i, clampHS_i
 
-	WAVE/T textualValues   = GetLBTextualValues(DEFAULT_DEVICE)
-	WAVE   numericalValues = GetLBNumericalValues(DEFAULT_DEVICE)
-	WAVE   statusHS        = DAG_GetChannelState(DEFAULT_DEVICE, CHANNEL_TYPE_HEADSTAGE)
-	LastSweep = AFH_GetLastSweepAcquired(DEFAULT_DEVICE)
+	if(ParamIsDefault(device))
+		device = DEFAULT_DEVICE
+	endif
+
+	WAVE/T textualValues   = GetLBTextualValues(device)
+	WAVE   numericalValues = GetLBNumericalValues(device)
+	WAVE   statusHS        = DAG_GetChannelState(device, CHANNEL_TYPE_HEADSTAGE)
+	LastSweep = AFH_GetLastSweepAcquired(device)
 
 	if(!isInteger(LastSweep))
 		printf "No sweeps have been acquired"
