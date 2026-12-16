@@ -1618,7 +1618,7 @@ End
 /// @brief Saves complete GUI state of a window in a json
 ///        For coupled CheckBoxes aka (radio buttons) the enabled radio button is saved, the disabled is not saved.
 ///        For three or more coupled CheckBoxes the first enabled radio button is saved, the disabled are not saved.
-///        For three or more coupled CheckBoxes an assertion is thrown if no CheckBox is set.
+///        For three or more coupled CheckBoxes none is saved if no CheckBox is set.
 ///
 /// @param wName               Window name
 /// @param saveMask            Bit mask which properties are saved from WindowControlSavingMask constants
@@ -1734,8 +1734,8 @@ Function CONF_WindowToJSON(string wName, variable saveMask, [string excCtrlTypes
 						endif
 					endfor
 
-					if(j < numCoupled)
-						DEBUGPRINT("Ecountered >2 coupled CheckBoxes (RadioButtons) where all are in off state")
+					if(j == numCoupled)
+						DEBUGPRINT("Encountered >2 coupled CheckBoxes (RadioButtons) where all are in off state")
 					endif
 
 					setRadioPos = j
