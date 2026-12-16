@@ -3512,12 +3512,13 @@ static Function/S PA_ShowImage(string win, STRUCT PulseAverageSettings &pa, STRU
 				AssertOnAndClearRTError()
 				Multithread img[][colStart, colEnd - 1] = WaveRef(set2[q][0])(x); err = GetRTError(1) // see developer docu section Preventing Debugger Popup
 				for(k = colStart; k < colEnd; k += 1)
-					pulseScaleLeft = scaleLeft[k]
+					WAVE pulse = set2[k][0]
+					pulseScaleLeft = leftx(pulse)
 					if(refScaleLeft != pulseScaleLeft && pulseScaleLeft > (refScaleLeft + refScaleDelta))
 						// fill left side with NaN
 						img[0, ScaleToIndexWrapper(img, pulseScaleLeft, ROWS)][k] = NaN
 					endif
-					pulseScaleRight = scaleRight[k]
+					pulseScaleRight = rightx(pulse)
 					if(refScaleRight != pulseScaleRight && pulseScaleRight < (refScaleRight - refScaleDelta))
 						// fill right side with NaN
 						img[ScaleToIndexWrapper(img, pulseScaleRight, ROWS), Inf][k] = NaN

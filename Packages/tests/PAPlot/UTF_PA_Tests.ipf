@@ -2761,4 +2761,61 @@ static Function PAT_ImagePlotSortOrder()
 	endfor
 End
 
+static Function PAT_ImagePlotSortOrderTimeAlign()
+
+	string bspName, imageWin, imageList, imageName, win
+	variable i, j, k, row, size, region, channel, numPulses, firstRow, lastRow, delta
+	STRUCT PA_Test patest
+
+	PA_InitSweep7(patest)
+
+	[bspName, imageWin] = PAT_StartDataBrowserImage_IGNORE()
+	win                 = GetMainWindow(bspName)
+	PGC_SetAndActivateControl(bspName, "check_pulseAver_timeAlign", val = 1)
+	PGC_SetAndActivateControl(bspName, "check_BrowserSettings_OVS", val = 1)
+	OVS_ChangeSweepSelectionState(bspName, 0, sweepNo = 0)
+	OVS_ChangeSweepSelectionState(bspName, 1, sweepNo = 7)
+	OVS_ChangeSweepSelectionState(bspName, 1, sweepNo = 8)
+	PGC_SetAndActivateControl(bspName, "popup_pulseAver_pulseSortOrder", str = "PulseIndex")
+
+	DFREF helperDFR = GetDevicePulseAverageHelperFolder(BSP_GetFolder(win, MIES_BSP_PANEL_FOLDER))
+
+	imageList = PAT_GetImages(imageWin, patest.layoutSize)
+	size      = sqrt(patest.layoutSize)
+
+	for(i = 0; i < size; i += 1)
+		for(j = 0; j < size; j += 1)
+			region  = patest.regions[j]
+			channel = patest.channels[i]
+
+			imageName = PAT_FindImageNames(imageList, channel, region)
+			WAVE img = ImageNameToWaveRef(imageWin, imageName)
+			delta = DimDelta(img, ROWS)
+
+			// columns of the image are in the sorted order of the pulses
+			WAVE/WAVE pulses = MIES_PA#PA_GetSetWaves(helperDFR, channel, region)
+			numPulses = DimSize(pulses, ROWS)
+
+			for(k = 0; k < numPulses; k += 1)
+				WAVE pulse = pulses[k][0]
+
+				firstRow = NaN
+				lastRow  = NaN
+				for(row = 0; row < DimSize(img, ROWS); row += 1)
+					if(!IsNaN(img[row][k]))
+						if(IsNaN(firstRow))
+							firstRow = row
+						endif
+						lastRow = row
+					endif
+				endfor
+
+				INFO("channel %d, region %d, column %d", n0 = channel, n1 = region, n2 = k)
+				CHECK_LE_VAR(abs(IndexToScale(img, firstRow, ROWS) - max(leftx(pulse), leftx(img))), 2 * delta)
+				CHECK_LE_VAR(abs(IndexToScale(img, lastRow, ROWS) - min(rightx(pulse), rightx(img))), 2 * delta)
+			endfor
+		endfor
+	endfor
+End
+
 #endif // AUTOMATED_TESTING
