@@ -833,12 +833,8 @@ Function MSQ_FastRheoEst(string device, STRUCT AnalysisFunction_V3 &s)
 
 			WAVE numericalValues = GetLBNumericalValues(device)
 
-			Make/N=(NUM_HEADSTAGES)/FREE oorDAScale = MSQ_GetLBNEntryForHSSCIBool(numericalValues, s.sweepNo,             \
-			                                                                      MSQ_DA_SCALE, MSQ_FMT_LBN_DASCALE_OOR, p)
-
 			// assuming that all headstages have the same sweeps in their SCI
-			setPassed = MSQ_NumPassesInSet(numericalValues, MSQ_FAST_RHEO_EST, s.sweepNo, s.headstage) >= 1 \
-			            && Sum(oorDAScale) == 0
+			setPassed = MSQ_NumPassesInSet(numericalValues, MSQ_FAST_RHEO_EST, s.sweepNo, s.headstage) >= 1
 
 			sprintf msg, "Set has %s\r", ToPassFail(setPassed)
 			DEBUGPRINT(msg)
