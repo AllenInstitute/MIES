@@ -993,6 +993,21 @@ Function GAPasT_Works([WAVE/T wv])
 End
 /// @}
 
+/// @name AFH_RemoveAnalysisParameter
+/// @{
+static Function RAP_KeepsParametersWithSameSuffix()
+
+	string params = ""
+
+	AFH_AddAnalysisParameterToParams(params, "MaxSpikeCount", var = 5)
+	AFH_AddAnalysisParameterToParams(params, "SpikeCount", var = 3)
+	AFH_AddAnalysisParameterToParams(params, "OtherParam", str = "abcd")
+
+	params = AFH_RemoveAnalysisParameter("spikecount", params)
+	CHECK_EQUAL_STR(AFH_GetListOfAnalysisParamNames(params), "MaxSpikeCount;OtherParam;")
+End
+/// @}
+
 /// @name AFH_GetAnalysisParameter
 /// @{
 static Function GAP_Works()
