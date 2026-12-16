@@ -310,7 +310,7 @@ Function/WAVE SFO_OperationApFrequency(STRUCT SF_ExecutionData &exd)
 
 	if(method == SF_APFREQUENCY_INSTANTANEOUS_PAIR)
 		keepX  = 1
-		xLabel = SelectString(!CmpStr(xAxisType[0], SF_OP_APFREQUENCY_X_COUNT), "ms", "peak number")
+		xLabel = SelectString(!CmpStr(xAxisType, SF_OP_APFREQUENCY_X_COUNT), "ms", "peak number")
 		JWN_SetStringInWaveNote(output, SF_META_XAXISLABEL, xLabel)
 	endif
 
