@@ -709,6 +709,15 @@ Function num2strHighPrecShortenDoesNotEatAllZeroes()
 	CHECK_EQUAL_STR(s, sref)
 End
 
+static Function num2strHighPrecShortenKeepsZeroesOfIntegers()
+
+	string s = num2strHighPrec(100, precision = 0, shorten = 1)
+	CHECK_EQUAL_STR(s, "100")
+
+	s = num2strHighPrec(0, precision = 0, shorten = 1)
+	CHECK_EQUAL_STR(s, "0")
+End
+
 /// @}
 
 /// ScaleToIndexWrapper
