@@ -2377,12 +2377,11 @@ End
 Function/WAVE SFO_OperationSetScale(STRUCT SF_ExecutionData &exd)
 
 	variable numArgs
+	string   dimension
 
 	numArgs = SFH_CheckArgumentCount(exd, SF_OP_SETSCALE, 2, maxArgs = 5)
-	WAVE/WAVE dataRef   = SF_ResolveDatasetFromJSON(exd, 0)
-	WAVE/T    dimension = SFH_ResolveDatasetElementFromJSON(exd, SF_OP_SETSCALE, 1, checkExist = 1)
-	SFH_ASSERT(IsTextWave(dimension), "Expected d, x, y, z or t as dimension.")
-	SFH_ASSERT(DimSize(dimension, ROWS) == 1 && GrepString(dimension[0], "[d,x,y,z,t]"), "undefined input for dimension")
+	WAVE/WAVE dataRef = SF_ResolveDatasetFromJSON(exd, 0)
+	dimension = SFH_GetArgumentAsText(exd, SF_OP_SETSCALE, 1, allowedValues = {"d", "x", "y", "z", "t"})
 
 	if(numArgs >= 3)
 		WAVE offset = SFH_ResolveDatasetElementFromJSON(exd, SF_OP_SETSCALE, 2, checkExist = 1)
@@ -2405,7 +2404,7 @@ Function/WAVE SFO_OperationSetScale(STRUCT SF_ExecutionData &exd)
 
 	WAVE/WAVE output = SFH_CreateSFRefWave(exd.graph, SF_OP_SETSCALE, DimSize(dataRef, ROWS))
 
-	output[] = SFO_OperationSetScaleImpl(dataRef[p], dimension[0], offset[0], delta[0], unit[0])
+	output[] = SFO_OperationSetScaleImpl(dataRef[p], dimension, offset[0], delta[0], unit[0])
 
 	return SFH_GetOutputForExecutor(output, exd.graph, SF_OP_SETSCALE, clear = dataRef)
 End

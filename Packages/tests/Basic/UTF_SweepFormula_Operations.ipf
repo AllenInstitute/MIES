@@ -945,6 +945,15 @@ static Function TestOperationSetscale()
 	REQUIRE_EQUAL_STR(strRef, dataScale)
 
 	KillWaves/Z input
+
+	// only a single dimension letter is accepted
+	try
+		SFE_ExecuteFormula("setscale([1, 2], xy, 0, 2)", win, useVariables = 0)
+		FAIL()
+	catch
+		CHECK_NO_RTE()
+		CHECK_EQUAL_VAR(strsearch(ROStr(GetSweepFormulaOutputMessage()), "Argument #1 of operation setscale", 0), 0)
+	endtry
 End
 
 static Function TestOperationRange()
