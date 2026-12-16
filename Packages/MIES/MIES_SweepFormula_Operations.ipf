@@ -2315,7 +2315,7 @@ End
 /// range (start[, stop[, step]])
 Function/WAVE SFO_OperationRange(STRUCT SF_ExecutionData &exd)
 
-	variable start, stop, step, stopDefault
+	variable start, stop, step
 
 	SFH_CheckArgumentCount(exd, SF_OP_RANGE, 1, maxArgs = 3)
 
@@ -2323,18 +2323,16 @@ Function/WAVE SFO_OperationRange(STRUCT SF_ExecutionData &exd)
 	stop  = SFH_GetArgumentAsNumeric(exd, SF_OP_RANGE, 1, defValue = NaN, checkFunc = IsFiniteSF, checkDefault = 0)
 	step  = SFH_GetArgumentAsNumeric(exd, SF_OP_RANGE, 2, defValue = 1, checkFunc = IsFiniteSF)
 
+	SFH_ASSERT(step != 0, "The step of range must not be zero.")
+
 	if(IsNaN(stop))
-		stop        = 0
-		stopDefault = 1
+		stop  = start
+		start = 0
 	endif
 
-	Make/FREE/D/N=(ceil(abs((start - stop) / step))) range
-
-	if(stopDefault)
-		MultiThread range[] = p * step
-	else
-		MultiThread range[] = start + p * step
-	endif
+	// empty if the step points away from stop
+	Make/FREE/D/N=(max(0, ceil((stop - start) / step))) range
+	MultiThread range[] = start + p * step
 
 	return SFH_GetOutputForExecutorSingle(range, exd.graph, SF_OP_RANGE, dataType = SF_DATATYPE_RANGE)
 End
