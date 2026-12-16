@@ -124,3 +124,38 @@ Function NextPreviousNoData([string str])
 		FAIL()
 	endtry
 End
+
+// UTF_TD_GENERATOR DataGenerators#DeviceNameGeneratorMD1
+static Function DDAQDisplayModeWorks([string str])
+
+	[STRUCT ACD_DAQSettings s] = ACD_InitDAQSettingsFromString("MD1_RA0_I0_L0_BKG1_dDAQ1" + "__HS0_DA0_AD0_CM:VC:_ST:StimulusSetA_DA_0:" + "__HS1_DA1_AD1_CM:VC:_ST:StimulusSetA_DA_0:")
+
+	ACD_AcquireData(s, str)
+End
+
+static Function DDAQDisplayModeWorks_REENTRY([string str])
+
+	string win, axis, axisDesc
+	variable first, last, numRegions
+
+	win = DB_GetBoundDataBrowser(str)
+	PGC_SetAndActivateControl(BSP_GetPanel(win), "check_BrowserSettings_dDAQ", val = CHECKBOX_SELECTED)
+
+	// the horizontal axes of the dDAQ regions are side by side
+	WAVE/T axes = ListToTextWave(GrepList(AxisList(win), "_b$"), ";")
+	REQUIRE_GT_VAR(DimSize(axes, ROWS), 0)
+
+	for(axis : axes)
+		axisDesc = AxisInfo(win, axis)
+		sscanf StringByKey("axisEnab(x)", axisDesc, "=", ";"), "{%g,%g}", first, last
+		INFO("axis: %s, first: %g, last: %g", s0 = axis, n0 = first, n1 = last)
+		CHECK_EQUAL_VAR(V_flag, 2)
+		CHECK_GE_VAR(first, 0)
+		CHECK_LT_VAR(first, last)
+		CHECK_LE_VAR(last, 1)
+
+		numRegions += (first > 0)
+	endfor
+
+	CHECK_GT_VAR(numRegions, 0)
+End
