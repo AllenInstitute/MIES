@@ -445,6 +445,8 @@ static Function TestTimeSeries(variable fileID, string device, variable groupID,
 		scale_ref = scales[params.electrodeNumber]
 		scale     = ReadDatasetAsNumber(channelGroupID, "scale")
 		CHECK_EQUAL_VAR(scale, scale_ref)
+	else
+		CHECK_EQUAL_VAR(H5_DatasetExists(channelGroupID, "scale"), 0)
 	endif
 
 	// data.resolution
