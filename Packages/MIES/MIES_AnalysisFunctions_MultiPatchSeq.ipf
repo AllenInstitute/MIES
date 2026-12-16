@@ -278,9 +278,8 @@ Function/WAVE MSQ_CreateOverrideResults(string device, variable headstage, varia
 
 	switch(type)
 		case MSQ_FAST_RHEO_EST:
-			numRows = IDX_NumberOfSweepsInSet(stimset)
-			WAVE activeHS = DAG_GetActiveHeadstages(device, I_CLAMP_MODE)
-			numCols    = Sum(activeHS)
+			numRows    = IDX_NumberOfSweepsInSet(stimset)
+			numCols    = NUM_HEADSTAGES
 			numLayers  = 0
 			numChunks  = 0
 			typeOfWave = IGOR_TYPE_64BIT_FLOAT
