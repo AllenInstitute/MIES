@@ -119,6 +119,34 @@ Function TestSweepFormulaPowerSpectrumAverage()
 	ExecuteSweepFormulaCode(sweepBrowser, code)
 End
 
+static Function AverageTraceWithMixedClampModesIsReplaced()
+
+	string abWin, sweepBrowsers, win, bsPanel
+	variable numAverageTraces
+
+	Make/FREE/T files = {"input:nwb2_H17.03.016.11.09.01.nwb"}
+	DownloadFilesIfRequired(files)
+	[abWin, sweepBrowsers] = OpenAnalysisBrowser(files, loadSweeps = 1)
+
+	win     = StringFromList(0, sweepBrowsers)
+	bsPanel = BSP_GetPanel(win)
+
+	// sweep 3 is in V-clamp and sweep 4 in I-clamp on the same headstage
+	PGC_SetAndActivateControl(bsPanel, "check_BrowserSettings_OVS", val = CHECKBOX_SELECTED)
+	OVS_ChangeSweepSelectionState(win, CHECKBOX_SELECTED, sweeps = {3, 4}, invertOthers = 1)
+	PGC_SetAndActivateControl(bsPanel, "check_Calculation_AverageTraces", val = CHECKBOX_SELECTED)
+
+	numAverageTraces = ItemsInList(ListMatch(TraceNameList(win, ";", 1), "*average_*"))
+	CHECK_GT_VAR(numAverageTraces, 0)
+
+	// adding a sweep recalculates the averages without redrawing the graph
+	OVS_ChangeSweepSelectionState(win, CHECKBOX_SELECTED, sweepNo = 5)
+	CHECK_EQUAL_VAR(ItemsInList(ListMatch(TraceNameList(win, ";", 1), "*average_*")), numAverageTraces)
+
+	KillWindow $win
+	KillWindow $abWin
+End
+
 static Function RestoreDataRestoresAllSweeps()
 
 	string abWin, sweepBrowsers, win
