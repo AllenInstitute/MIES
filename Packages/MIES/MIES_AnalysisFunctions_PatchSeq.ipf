@@ -9469,7 +9469,7 @@ Function/S PSQ_AccessResistanceSmoke_GetHelp(string name)
 		case "NumberOfTestpulses": // fallthrough
 		case "SamplingFrequency": // fallthrough
 		case "SamplingMultiplier":
-			return PSQ_GetHelpCommon(PSQ_DA_SCALE, name)
+			return PSQ_GetHelpCommon(PSQ_ACC_RES_SMOKE, name)
 		case "MaxAccessResistance":
 			return "Maximum allowed acccess resistance [MΩ]"
 		case "MaxAccessToSteadyStateResistanceRatio":

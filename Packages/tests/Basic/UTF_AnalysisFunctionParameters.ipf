@@ -921,7 +921,7 @@ static Function GenerateAnalysisFunctionTable()
 	// if this test fails and the CRC changes
 	// commit the file `Packages/MIES/analysis_function_parameters.itx`
 	// and check that the changes therein are intentional
-	CHECK_EQUAL_VAR(WaveCRC(0, output, 0), 1052043375)
+	CHECK_EQUAL_VAR(WaveCRC(0, output, 0), 3013171943)
 	StoreWaveOnDisk(output, "analysis_function_parameters")
 End
 
@@ -1115,3 +1115,13 @@ static Function PRCP_RejectsNumberOfSpikes([variable var])
 End
 
 /// @}
+
+// UTF_TD_GENERATOR DataGenerators#PatchSeqAnalysisFunctionNames
+static Function PatchSeqSamplingFrequencyHelpUsesOwnDefaults([string str])
+
+	string help, expected
+
+	help     = AFH_GetHelpForAnalysisParameter(str, "SamplingFrequency")
+	expected = MIES_PSQ#PSQ_GetHelpCommon(MapAnaFuncToConstant(str), "SamplingFrequency")
+	CHECK_EQUAL_STR(help, expected)
+End
