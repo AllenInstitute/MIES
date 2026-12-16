@@ -96,7 +96,7 @@ End
 
 /// @brief Returns the combined parameter names (non-empty) from the numerical
 ///        and textual MD key loogbook waves as 1D text wave
-Function/WAVE LBV_GetAllLogbookParamNames(WAVE/Z/T textualValues, WAVE/Z/T numericalValues)
+Function/WAVE LBV_GetAllLogbookParamNames(WAVE/Z/T textualValues, WAVE/Z numericalValues)
 
 	string key
 
@@ -120,7 +120,7 @@ Function/WAVE LBV_GetAllLogbookParamNames(WAVE/Z/T textualValues, WAVE/Z/T numer
 	return resultEncap[0]
 End
 
-static Function/WAVE LBV_GetAllLogbookParamNames_NoCache(WAVE/Z/T textualValues, WAVE/Z/T numericalValues)
+static Function/WAVE LBV_GetAllLogbookParamNames_NoCache(WAVE/Z/T textualValues, WAVE/Z numericalValues)
 
 	variable existText, existNum
 
@@ -1160,10 +1160,10 @@ static Function LBV_PlotAllAnalysisFunctionLBNKeys(string browser, variable anaF
 	string key, graph, axes, prefix
 	variable i, numEntries
 
-	WAVE/Z/T textualKeys   = BSP_GetLogbookWave(browser, LBT_LABNOTEBOOK, LBN_TEXTUAL_KEYS, selectedExpDevice = 1)
-	WAVE/Z/T numericalKeys = BSP_GetLogbookWave(browser, LBT_LABNOTEBOOK, LBN_NUMERICAL_KEYS, selectedExpDevice = 1)
+	WAVE/Z/T textualValues   = BSP_GetLogbookWave(browser, LBT_LABNOTEBOOK, LBN_TEXTUAL_VALUES, selectedExpDevice = 1)
+	WAVE/Z   numericalValues = BSP_GetLogbookWave(browser, LBT_LABNOTEBOOK, LBN_NUMERICAL_VALUES, selectedExpDevice = 1)
 
-	WAVE/Z/T allKeys = LBV_GetAllLogbookParamNames(numericalkeys, textualKeys)
+	WAVE/Z/T allKeys = LBV_GetAllLogbookParamNames(textualValues, numericalValues)
 
 	if(!WaveExists(allKeys))
 		printf "Could not find any labnotebook keys.\r"

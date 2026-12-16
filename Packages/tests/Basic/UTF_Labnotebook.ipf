@@ -1654,3 +1654,22 @@ static Function RemoveDisabledChannelsSkipsInactiveHeadstages()
 	CHECK_EQUAL_WAVES(ADCs, {7}, mode = WAVE_DATA)
 	CHECK_EQUAL_VAR(statusHS[1], 1)
 End
+
+static Function PlotAllAnalysisFunctionLBNKeysAddsTheirTraces()
+
+	string win, device, key
+
+	[win, device] = CreateEmptyUnlockedDataBrowserWindow()
+	win           = CreateFakeSweepData(win, device)
+
+	key = CreateAnaFuncLBNKey(PSQ_DA_SCALE, PSQ_FMT_LBN_SWEEP_PASS)
+	Make/FREE/D/N=(LABNOTEBOOK_LAYER_COUNT) values = NaN
+	values[INDEP_HEADSTAGE] = 1
+	ED_AddEntryToLabnotebook(device, key, values, overrideSweepNo = 0)
+
+	MIES_LBV#LBV_PlotAllAnalysisFunctionLBNKeys(win, PSQ_DA_SCALE)
+
+	WAVE/Z/T plottedKeys = TUD_GetUserDataAsWave(LBV_GetLabNoteBookGraph(win), "key")
+	CHECK_WAVE(plottedKeys, TEXT_WAVE)
+	CHECK_EQUAL_VAR(IsFinite(GetRowIndex(plottedKeys, str = LABNOTEBOOK_USER_PREFIX + key)), 1)
+End
