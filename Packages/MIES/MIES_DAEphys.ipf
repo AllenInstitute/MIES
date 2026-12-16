@@ -941,7 +941,7 @@ Function DAP_SetVarProc_Channel_Search(STRUCT WMSetVariableAction &sva) : SetVar
 	variable i, isCustomSearchString, numSuppChannels
 	string ctrl, searchString, str
 	string popupValue, listOfWaves
-	string device, varstr, sel
+	string device, varstr
 
 	switch(sva.eventCode)
 		case 1: // fallthrough, mouse up
@@ -964,15 +964,7 @@ Function DAP_SetVarProc_Channel_Search(STRUCT WMSetVariableAction &sva) : SetVar
 			listOfWaves = ST_GetStimsetList(channelType = channelType, searchString = searchString)
 			popupValue  = DAP_FormatStimSetPopupValue(channelType, searchString = searchString)
 
-			ctrl = GetPanelControl(channelIndex, channelType, CHANNEL_CONTROL_WAVE)
-			PopupMenu $ctrl, win=$device, value=#popupValue, userdata($USER_DATA_MENU_EXP)=listOfWaves
-			sel = GetPopupMenuString(device, ctrl)
-			PopupMenu $ctrl, win=$device, popmatch=sel
-
-			ctrl = GetPanelControl(channelIndex, channelType, CHANNEL_CONTROL_INDEX_END)
-			PopupMenu $ctrl, win=$device, value=#popupValue
-			sel = GetPopupMenuString(device, ctrl)
-			PopupMenu $ctrl, win=$device, popmatch=sel
+			DAP_SetStimsetPopupLists(device, channelIndex, channelType, popupValue, listOfWaves)
 
 			if(DAP_IsAllControl(channelIndex))
 				numSuppChannels = GetNumberFromType(var = channelType)
@@ -987,15 +979,7 @@ Function DAP_SetVarProc_Channel_Search(STRUCT WMSetVariableAction &sva) : SetVar
 					PGC_SetAndActivateControl(device, ctrl, str = str, mode = PGC_MODE_SKIP_ON_DISABLED)
 					DAG_Update(device, ctrl, str = str)
 
-					ctrl = GetPanelControl(i, channelType, CHANNEL_CONTROL_WAVE)
-					PopupMenu $ctrl, win=$device, value=#popupValue, userdata($USER_DATA_MENU_EXP)=listOfWaves
-					sel = GetPopupMenuString(device, ctrl)
-					PopupMenu $ctrl, win=$device, popmatch=sel
-
-					ctrl = GetPanelControl(i, channelType, CHANNEL_CONTROL_INDEX_END)
-					PopupMenu $ctrl, win=$device, value=#popupValue
-					sel = GetPopupMenuString(device, ctrl)
-					PopupMenu $ctrl, win=$device, popmatch=sel
+					DAP_SetStimsetPopupLists(device, i, channelType, popupValue, listOfWaves)
 				endfor
 			endif
 			break
@@ -1004,6 +988,22 @@ Function DAP_SetVarProc_Channel_Search(STRUCT WMSetVariableAction &sva) : SetVar
 	endswitch
 
 	return 0
+End
+
+/// @brief Set the lists of the stimset and indexing end popup menus of a channel and keep their selected stimsets
+static Function DAP_SetStimsetPopupLists(string device, variable channelIndex, variable channelType, string popupValue, string listOfWaves)
+
+	string ctrl, sel
+
+	ctrl = GetPanelControl(channelIndex, channelType, CHANNEL_CONTROL_WAVE)
+	PopupMenu $ctrl, win=$device, value=#popupValue, userdata($USER_DATA_MENU_EXP)=listOfWaves
+	sel = GetPopupMenuString(device, ctrl)
+	PopupMenu $ctrl, win=$device, popmatch=sel
+
+	ctrl = GetPanelControl(channelIndex, channelType, CHANNEL_CONTROL_INDEX_END)
+	PopupMenu $ctrl, win=$device, value=#popupValue
+	sel = GetPopupMenuString(device, ctrl)
+	PopupMenu $ctrl, win=$device, popmatch=sel
 End
 
 Function DAP_DAorTTLCheckProc(STRUCT WMCheckboxAction &cba) : CheckBoxControl
@@ -1102,15 +1102,24 @@ Function DAP_DACHasExpectedClampMode(string device, variable controlChannelIndex
 
 	clampMode = DAG_GetHeadstageMode(device, headStage)
 
-	if(clampMode == V_CLAMP_MODE && controlChannelIndex == CHANNEL_INDEX_ALL_V_CLAMP)
-		return 1
-	endif
+	return controlChannelIndex == DAP_GetAllDAChannelIndex(clampMode)
+End
 
-	if(clampMode == I_CLAMP_MODE && controlChannelIndex == CHANNEL_INDEX_ALL_I_CLAMP)
-		return 1
-	endif
+/// @brief Return the channel index of the "All" DA controls for the given clamp mode
+///
+/// @returns CHANNEL_INDEX_ALL_V_CLAMP or CHANNEL_INDEX_ALL_I_CLAMP, NaN for I=0
+static Function DAP_GetAllDAChannelIndex(variable clampMode)
 
-	return 0
+	switch(clampMode)
+		case V_CLAMP_MODE:
+			return CHANNEL_INDEX_ALL_V_CLAMP
+		case I_CLAMP_MODE:
+			return CHANNEL_INDEX_ALL_I_CLAMP
+		case I_EQUAL_ZERO_MODE:
+			return NaN
+		default:
+			FATAL_ERROR("Invalid clamp mode")
+	endswitch
 End
 
 Function DAP_CheckProc_AD(STRUCT WMCheckboxAction &cba) : CheckBoxControl
@@ -5059,8 +5068,8 @@ End
 /// @param delayed    [optional, defaults to false] On a delayed clamp mode change the stimulus set is not set.
 static Function DAP_AllChanDASettings(string device, variable headStage, [variable delayed])
 
-	string ctrl
-	variable scalar, index, indexEnd, DAC, clampMode
+	string ctrl, searchString, stimset, indexEndStimset
+	variable scalar, DAC, allChannelIndex
 
 	if(!DAG_GetNumericalValue(device, "check_DA_applyOnModeSwitch"))
 		return NaN
@@ -5078,29 +5087,32 @@ static Function DAP_AllChanDASettings(string device, variable headStage, [variab
 		return NaN
 	endif
 
-	clampMode = DAG_GetHeadstageMode(device, headStage)
+	allChannelIndex = DAP_GetAllDAChannelIndex(DAG_GetHeadstageMode(device, headStage))
 
-	if(clampMode == V_CLAMP_MODE)
-		scalar   = DAG_GetNumericalValue(device, GetPanelControl(CHANNEL_INDEX_ALL_V_CLAMP, CHANNEL_TYPE_DAC, CHANNEL_CONTROL_SCALE))
-		index    = DAG_GetNumericalValue(device, GetPanelControl(CHANNEL_INDEX_ALL_V_CLAMP, CHANNEL_TYPE_DAC, CHANNEL_CONTROL_WAVE))
-		indexEnd = DAG_GetNumericalValue(device, GetPanelControl(CHANNEL_INDEX_ALL_V_CLAMP, CHANNEL_TYPE_DAC, CHANNEL_CONTROL_INDEX_END))
-	elseif(clampMode == I_CLAMP_MODE)
-		scalar   = DAG_GetNumericalValue(device, GetPanelControl(CHANNEL_INDEX_ALL_I_CLAMP, CHANNEL_TYPE_DAC, CHANNEL_CONTROL_SCALE))
-		index    = DAG_GetNumericalValue(device, GetPanelControl(CHANNEL_INDEX_ALL_I_CLAMP, CHANNEL_TYPE_DAC, CHANNEL_CONTROL_WAVE))
-		indexEnd = DAG_GetNumericalValue(device, GetPanelControl(CHANNEL_INDEX_ALL_I_CLAMP, CHANNEL_TYPE_DAC, CHANNEL_CONTROL_INDEX_END))
+	if(IsNaN(allChannelIndex))
+		return NaN
 	endif
 
 	// update the scalar
-	ctrl = GetPanelControl(DAC, CHANNEL_TYPE_DAC, CHANNEL_CONTROL_SCALE)
+	scalar = DAG_GetNumericalValue(device, GetPanelControl(allChannelIndex, CHANNEL_TYPE_DAC, CHANNEL_CONTROL_SCALE))
+	ctrl   = GetPanelControl(DAC, CHANNEL_TYPE_DAC, CHANNEL_CONTROL_SCALE)
 	PGC_SetAndActivateControl(device, ctrl, val = scalar)
 
 	// update the stimulus/index end set if not delayed clamp mode change
 	if(!delayed)
+		searchString    = DAG_GetTextualValue(device, GetPanelControl(allChannelIndex, CHANNEL_TYPE_DAC, CHANNEL_CONTROL_SEARCH))
+		stimset         = DAG_GetTextualValue(device, GetPanelControl(allChannelIndex, CHANNEL_TYPE_DAC, CHANNEL_CONTROL_WAVE))
+		indexEndStimset = DAG_GetTextualValue(device, GetPanelControl(allChannelIndex, CHANNEL_TYPE_DAC, CHANNEL_CONTROL_INDEX_END))
+
+		// the stimset lists depend on the search string
+		ctrl = GetPanelControl(DAC, CHANNEL_TYPE_DAC, CHANNEL_CONTROL_SEARCH)
+		PGC_SetAndActivateControl(device, ctrl, str = searchString)
+
 		ctrl = GetPanelControl(DAC, CHANNEL_TYPE_DAC, CHANNEL_CONTROL_WAVE)
-		PGC_SetAndActivateControl(device, ctrl, val = index)
+		PGC_SetAndActivateControl(device, ctrl, str = stimset)
 
 		ctrl = GetPanelControl(DAC, CHANNEL_TYPE_DAC, CHANNEL_CONTROL_INDEX_END)
-		PGC_SetAndActivateControl(device, ctrl, val = indexEnd)
+		PGC_SetAndActivateControl(device, ctrl, str = indexEndStimset)
 	endif
 End
 
