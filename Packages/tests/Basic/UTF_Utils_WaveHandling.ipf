@@ -3232,6 +3232,16 @@ Function MTW_PrefersSecondWaveWhenFirstHasInfinity()
 	CHECK_EQUAL_VAR(result[3], 7) // wv2 preferred since NaN is not finite
 End
 
+static Function MTW_ResultHasSizeAndLabelsOfInput()
+
+	Make/FREE/D/N=200 wv1 = NaN
+	Make/FREE/D/N=200 wv2 = p
+	SetDimLabel ROWS, 0, first, wv1, wv2
+
+	WAVE result = MergeTwoWaves(wv1, wv2)
+	CHECK_EQUAL_WAVES(result, wv2)
+End
+
 /// @}
 
 /// ChangeWaveLock
