@@ -547,15 +547,24 @@ Function LastStimSetRun([string device])
 
 	for(i = 0; i < NUM_HEADSTAGES; i += 1)
 		if(statusHS[i])
+			StimSet_i = StimSet[i]
+			holding_i = NaN
+
 			if(clampHS[i] == V_CLAMP_MODE)
-				holding_i = holdingVC[i]
+				if(WaveExists(holdingVC))
+					holding_i = holdingVC[i]
+				endif
 				clampHS_i = "V-Clamp"
 			elseif(clampHS[i] == I_CLAMP_MODE)
-				holding_i = holdingIC[i]
+				if(WaveExists(holdingIC))
+					holding_i = holdingIC[i]
+				endif
 				clampHS_i = "I-Clamp"
+			elseif(clampHS[i] == I_EQUAL_ZERO_MODE)
+				clampHS_i = "I=0"
 			endif
 
-			printf "Stimulus Set %s completed on headstage %d in %s mode holding at %d\r", StimSet_i, i, clampHS_i, holding_i
+			printf "Stimulus Set %s completed on headstage %d in %s mode holding at %g\r", StimSet_i, i, clampHS_i, holding_i
 		endif
 	endfor
 End
