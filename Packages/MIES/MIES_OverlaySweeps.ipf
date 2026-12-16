@@ -12,6 +12,9 @@ End
 
 static StrConstant OVS_FULL_UPDATE_NOTE = "FullUpdate"
 
+/// Set sweep/cycle count entry of the stimset given as format argument, e.g. `stimset (0)` or `stimset (C0)`
+static StrConstant OVS_COUNT_ENTRY_REGEXP = "^\\Q%s\\E \\(C?[[:digit:]]+\\)$"
+
 /// @brief This user trace menu function allows the user to select a trace
 ///        in overlay sweeps mode which should be ignored.
 Function OVS_IgnoreHeadstageInOverlay()
@@ -132,7 +135,7 @@ End
 static Function OVS_RemoveLowCountEntries(WAVE/T stimsets, WAVE/T setSweepCounts, WAVE/T dupsRemovedSetSweepCounts, WAVE/T dupsRemovedSetCycleCounts)
 
 	variable numEntries, i, j, hasRepetitions
-	string stimset, entry
+	string stimset, entry, countEntryRegExp
 
 	numEntries = DimSize(stimsets, ROWS)
 
@@ -155,8 +158,9 @@ static Function OVS_RemoveLowCountEntries(WAVE/T stimsets, WAVE/T setSweepCounts
 		endfor
 
 		if(!hasRepetitions)
-			RemoveTextWaveEntry1D(dupsRemovedSetSweepCounts, stimset, options = TXOP_WHOLE_ELEM, all = 1)
-			RemoveTextWaveEntry1D(dupsRemovedSetCycleCounts, stimset, options = TXOP_WHOLE_ELEM, all = 1)
+			sprintf countEntryRegExp, OVS_COUNT_ENTRY_REGEXP, stimset
+			RemoveTextWaveEntry1D(dupsRemovedSetSweepCounts, countEntryRegExp, regExp = 1, all = 1)
+			RemoveTextWaveEntry1D(dupsRemovedSetCycleCounts, countEntryRegExp, regExp = 1, all = 1)
 		endif
 	endfor
 End
