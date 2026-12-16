@@ -99,3 +99,58 @@ static Function StopThreadGroupIgnoresInvalidThreadGroup()
 	CHECK_EQUAL_VAR(ROVar(GetBugCount()), 0)
 End
 /// @}
+
+#ifndef THREADING_DISABLED
+
+/// @brief Worker which posts `numEntries` data folders with the variable `var` set to 1, 2, ... and finishes
+threadsafe static Function PostEntriesWorker(variable numEntries)
+
+	variable i
+
+	for(i = 1; i <= numEntries; i += 1)
+		TS_ThreadGroupPutVariable(MAIN_THREAD, "var", i)
+	endfor
+
+	return 0
+End
+
+static Function StartPostEntriesWorker(variable numEntries)
+
+	variable tgID
+
+	tgID = ThreadGroupCreate(1)
+	ThreadStart tgID, 0, PostEntriesWorker(numEntries)
+	CHECK_EQUAL_VAR(ThreadGroupWait(tgID, 10000), 0)
+
+	return tgID
+End
+
+/// TS_GetNewestFromThreadQueue
+/// @{
+static Function GetNewestFromThreadQueueReturnsReadValueWhenTriesAreUsedUp()
+
+	variable tgID, var
+
+	tgID = StartPostEntriesWorker(5)
+	var  = TS_GetNewestFromThreadQueue(tgID, "var", timeout_default = -1, timeout_tries = 3)
+	CHECK_EQUAL_VAR(var, 3)
+
+	CHECK_EQUAL_VAR(ThreadGroupRelease(tgID), 0)
+End
+/// @}
+
+/// TS_GetNewestFromThreadQueueMult
+/// @{
+static Function GetNewestFromThreadQueueMultReturnsReadValuesWhenTriesAreUsedUp()
+
+	variable tgID
+
+	tgID = StartPostEntriesWorker(5)
+	WAVE/Z result = TS_GetNewestFromThreadQueueMult(tgID, {"var"}, timeout_default = -1, timeout_tries = 3)
+	CHECK_EQUAL_WAVES(result, {3}, mode = WAVE_DATA)
+
+	CHECK_EQUAL_VAR(ThreadGroupRelease(tgID), 0)
+End
+/// @}
+
+#endif // !THREADING_DISABLED
