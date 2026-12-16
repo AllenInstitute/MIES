@@ -24,6 +24,20 @@ Function EWCL_Works()
 End
 /// @}
 
+/// @{ GetTPSettingsLabnotebookKeyWave
+static Function TPSettingsLabnotebookKeyWaveIsReused()
+
+	string device = "ITC18USB_Dev_0"
+
+	WAVE/T wv = GetTPSettingsLabnotebookKeyWave(device)
+	CHECK_GT_VAR(MIES_WAVEGETTERS#GetWaveVersion(wv), 0)
+	wv[%Units][0] = "abcd"
+
+	WAVE/T wv = GetTPSettingsLabnotebookKeyWave(device)
+	CHECK_EQUAL_STR(wv[%Units][0], "abcd")
+End
+/// @}
+
 /// @{ SetWaveVersion
 Function SWV_AssertsWithInvalidVersion0()
 
