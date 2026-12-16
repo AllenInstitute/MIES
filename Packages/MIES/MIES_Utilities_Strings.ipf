@@ -340,10 +340,6 @@ Function/S ReplaceWordInString(string word, string str, string replacement)
 
 	ASSERT(!IsEmpty(word), "Empty word")
 
-	if(!cmpstr(word, replacement, 0))
-		return str
-	endif
-
 	return ReplaceRegexInString("\\b\\Q" + word + "\\E\\b", str, replacement)
 End
 
@@ -351,21 +347,21 @@ End
 Function/S ReplaceRegexInString(string regex, string str, string replacement)
 
 	variable ret
-	string result, prefix, suffix
-
-	result = str
+	string prefix, suffix
+	string result = ""
 
 	for(;;)
-		[ret, prefix, suffix] = SearchRegexInString(result, regex)
+		[ret, prefix, suffix] = SearchRegexInString(str, regex)
 
 		if(!ret)
 			break
 		endif
 
-		result = prefix + replacement + suffix
+		result = replacement + suffix + result
+		str    = prefix
 	endfor
 
-	return result
+	return str + result
 End
 
 /// @brief Normalize the line endings in the given string to either classic Mac OS/Igor Pro EOLs (`\r`)

@@ -7,7 +7,6 @@
 // SearchStringBase
 // CountSubstrings
 // GetDecimalMultiplierValue
-// ReplaceRegexInString
 // NumBytesInUTF8Character
 // UTF8CharactersInString
 // UTF8CharacterAtPosition
@@ -351,6 +350,37 @@ Function ReplacesWithEmptyString()
 
 	string expected = "b"
 	string actual   = ReplaceWordInString("a ", "a b", "")
+	CHECK_EQUAL_STR(actual, expected)
+End
+
+static Function ReplacesWithReplacementContainingTheWord()
+
+	string expected = "a c b a c"
+	string actual   = ReplaceWordInString("a", "a b a", "a c")
+	CHECK_EQUAL_STR(actual, expected)
+End
+
+static Function ReplacesWordDifferingInCaseOnly()
+
+	string expected = "1 ABC 2"
+	string actual   = ReplaceWordInString("abc", "1 abc 2", "ABC")
+	CHECK_EQUAL_STR(actual, expected)
+End
+/// @}
+
+/// ReplaceRegexInString
+/// @{
+static Function RRIS_ReplacesAllMatches()
+
+	string expected = "1_2_3"
+	string actual   = ReplaceRegexInString("ab", "1ab2ab3", "_")
+	CHECK_EQUAL_STR(actual, expected)
+End
+
+static Function RRIS_DoesNotSearchTheReplacement()
+
+	string expected = "1abab2"
+	string actual   = ReplaceRegexInString("ab", "1ab2", "abab")
 	CHECK_EQUAL_STR(actual, expected)
 End
 /// @}
