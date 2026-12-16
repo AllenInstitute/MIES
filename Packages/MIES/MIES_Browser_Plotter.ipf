@@ -957,11 +957,12 @@ static Function AverageWavesFromSameYAxisIfReq(string graph, variable averagingE
 
 		if(ListHasOnlyOneUniqueEntry(listOfClampModes))
 			TUD_SetUserData(graph, traceName, "clampMode", StringFromList(0, listOfClampModes))
-			TUD_SetUserData(graph, traceName, "fullPath", GetWavesDataFolder(averageWave, 2))
-			TUD_SetUserData(graph, traceName, "traceType", "Average")
-			TUD_SetUserData(graph, traceName, "XAXIS", firstXAxis)
-			TUD_SetUserData(graph, traceName, "YAXIS", axis)
 		endif
+
+		TUD_SetUserData(graph, traceName, "fullPath", GetWavesDataFolder(averageWave, 2))
+		TUD_SetUserData(graph, traceName, "traceType", "Average")
+		TUD_SetUserData(graph, traceName, "XAXIS", firstXAxis)
+		TUD_SetUserData(graph, traceName, "YAXIS", axis)
 	endfor
 
 	DEBUGPRINT_ELAPSED(referenceTime)
