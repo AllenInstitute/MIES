@@ -846,8 +846,9 @@ static Function OVS_EndIncrementalUpdate(string win, WAVE/WAVE updateHandle)
 	WAVE/T listBoxWaveAfterOriginal = GetOverlaySweepsListWave(dfr)
 	WAVE   listSelWaveAfterOriginal = GetOverlaySweepsListSelWave(dfr)
 
-	if(GetNumberFromWaveNote(updateHandle, OVS_FULL_UPDATE_NOTE) == 1 \
-	   || (DimSize(listBoxWaveAfterOriginal, ROWS) == 0               \
+	if(GetNumberFromWaveNote(updateHandle, OVS_FULL_UPDATE_NOTE) == 1       \
+	   || GetCheckBoxState(BSP_GetPanel(win), "check_BrowserSettings_dDAQ") \
+	   || (DimSize(listBoxWaveAfterOriginal, ROWS) == 0                     \
 	       && DimSize(listSelWaveAfterOriginal, ROWS) == 0))
 		UpdateSweepPlot(win)
 		return NaN
@@ -967,7 +968,9 @@ Function OVS_MainListBoxProc(STRUCT WMListboxAction &lba) : ListBoxControl
 		case 13: // checkbox clicked
 			win   = lba.win
 			index = lba.row
-			if(lba.selWave[lba.row] & LISTBOX_CHECKBOX_SELECTED)
+			if(GetCheckBoxState(BSP_GetPanel(win), "check_BrowserSettings_dDAQ"))
+				UpdateSweepPlot(win)
+			elseif(lba.selWave[lba.row] & LISTBOX_CHECKBOX_SELECTED)
 				AddSweepToGraph(win, index)
 				PostPlotTransformations(win, POST_PLOT_ADDED_SWEEPS, additionalData = {index})
 			else

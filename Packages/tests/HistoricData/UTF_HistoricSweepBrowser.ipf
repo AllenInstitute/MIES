@@ -290,6 +290,20 @@ static Function AverageTracesWithDifferentRegionsUseFullRange()
 	CheckAverageTracesUseFullRange(win, 2)
 End
 
+static Function AddingSweepWithDifferentRegionsUsesFullRange()
+
+	string win
+
+	win = OpenDDAQFileWithAverages({0, 1})
+	CheckAverageTraceRegions(win, 4)
+
+	OVS_ChangeSweepSelectionState(win, CHECKBOX_SELECTED, sweepNo = 2)
+	CheckAverageTracesUseFullRange(win, 2)
+
+	OVS_ChangeSweepSelectionState(win, CHECKBOX_UNSELECTED, sweepNo = 2)
+	CheckAverageTraceRegions(win, 4)
+End
+
 /// UTF_TD_GENERATOR HistoricDataHelpers#GetHistoricDataFilesForSweepBackups
 static Function SweepBrowserWithoutBackupWaves([string str])
 
