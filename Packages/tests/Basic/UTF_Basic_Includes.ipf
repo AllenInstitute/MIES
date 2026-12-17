@@ -49,6 +49,7 @@
 #include "UTF_Utils_Mies_Algorithm"
 #include "UTF_Utils_Mies_BackupWaves"
 #include "UTF_Utils_Mies_Config"
+#include "UTF_Utils_Mies_GUI"
 #include "UTF_Utils_Mies_Logging"
 #include "UTF_Utils_Mies_Sweep"
 #include "UTF_Utils_Mies_ZeroMQ"
