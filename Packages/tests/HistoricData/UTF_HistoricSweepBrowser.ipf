@@ -119,6 +119,29 @@ Function TestSweepFormulaPowerSpectrumAverage()
 	ExecuteSweepFormulaCode(sweepBrowser, code)
 End
 
+static Function AddingSweepWithArtefactRemoval()
+
+	string abWin, sweepBrowsers, sweepBrowser, bsPanel
+
+	[abWin, sweepBrowsers] = OpenAnalysisBrowser({RESTORE_DATA_FILENAME}, loadSweeps = 1)
+	sweepBrowser           = StringFromList(0, sweepBrowsers)
+	bsPanel                = BSP_GetPanel(sweepBrowser)
+
+	PGC_SetAndActivateControl(bsPanel, "check_BrowserSettings_AR", val = CHECKBOX_SELECTED)
+	PGC_SetAndActivateControl(bsPanel, "check_BrowserSettings_OVS", val = CHECKBOX_SELECTED)
+
+	// adds the second sweep with AddSweepToGraph()
+	OVS_ChangeSweepSelectionState(bsPanel, CHECKBOX_SELECTED, index = 1)
+
+	WAVE/Z/T sweepNumbers = TUD_GetUserDataAsWave(sweepBrowser, "sweepNumber", keys = {"traceType"}, values = {"Sweep"})
+	REQUIRE_WAVE(sweepNumbers, TEXT_WAVE)
+	WAVE/T uniqueSweepNumbers = GetUniqueEntries(sweepNumbers)
+	CHECK_EQUAL_VAR(DimSize(uniqueSweepNumbers, ROWS), 2)
+
+	KillWindow $sweepBrowser
+	KillWindow $abWin
+End
+
 static Function RestoreDataRestoresAllSweeps()
 
 	string abWin, sweepBrowsers, win

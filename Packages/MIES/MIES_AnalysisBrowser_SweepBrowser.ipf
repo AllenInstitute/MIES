@@ -717,7 +717,7 @@ Function SB_AddSweepToGraph(string win, variable index)
 	CreateTiledChannelGraph(graph, config, sweepNo, numericalValues, textualValues, tgs, sweepDFR,           \
 	                        axisLabelCache, traceIndex, experiment, sweepChannelSel, device, mapIndex = index)
 
-	AR_UpdateTracesIfReq(graph, dfr, sweepNo)
+	AR_UpdateTracesIfReq(graph, sweepDFR, sweepNo)
 End
 
 Function/WAVE SB_GetSweepMap(string win)
