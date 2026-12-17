@@ -311,6 +311,9 @@ Function SB_UpdateSweepPlot(string win)
 	WAVE axisLabelCache = GetAxisLabelCacheWave()
 
 	numEntries = DimSize(sweepsToOverlay, ROWS)
+
+	DisableDDAQDisplayModeForDifferentRegions(graph, tgs, sweepsToOverlay)
+
 	for(i = 0; i < numEntries; i += 1)
 		mapIndex = sweepsToOverlay[i]
 
