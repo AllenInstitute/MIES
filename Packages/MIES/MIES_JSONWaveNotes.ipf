@@ -144,12 +144,20 @@ threadsafe static Function/WAVE JWN_GetWaveRefFromWaveNote_Impl(WAVE wv, string 
 	variable jsonID, numRows
 
 	jsonID = JWN_GetWaveNoteAsJSON(wv)
-	ASSERT_TS(JSON_GetType(jsonID, jsonPath, ignoreErr = 1) == JSON_ARRAY, "Expected array at jsonPath")
+	if(JSON_GetType(jsonID, jsonPath, ignoreErr = 1) != JSON_ARRAY)
+		JSON_Release(jsonID)
+		FATAL_ERROR("Expected array at jsonPath")
+	endif
+
 	WAVE/Z maxArraySizes = JSON_GetMaxArraySize(jsonID, jsonPath, ignoreErr = 1)
-	ASSERT_TS(WaveExists(maxArraySizes), "Could not query array size")
+	if(!WaveExists(maxArraySizes))
+		JSON_Release(jsonID)
+		FATAL_ERROR("Could not query array size")
+	endif
 
 	numRows = maxArraySizes[ROWS]
 	if(numRows == 0)
+		JSON_Release(jsonID)
 		return $""
 	endif
 
