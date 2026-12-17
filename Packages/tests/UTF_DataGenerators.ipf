@@ -215,6 +215,17 @@ static Function/WAVE GetITCDevices()
 	return DeviceNameGeneratorMD1()
 End
 
+/// @brief Devices which are used with MCC amplifiers
+static Function/WAVE DeviceNameGeneratorWithMCC()
+
+#ifdef TESTS_WITH_SUTTER_HARDWARE
+	Make/FREE/T/N=0 wv
+	return wv
+#else
+	return DeviceNameGeneratorMD1()
+#endif // TESTS_WITH_SUTTER_HARDWARE
+End
+
 static Function/WAVE GetNIDevices()
 
 #ifdef TESTS_WITH_NI_HARDWARE
