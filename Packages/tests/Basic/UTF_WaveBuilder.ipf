@@ -367,6 +367,34 @@ Function WB_StimsetWithNoEpochsAreNotSaved()
 	CHECK_EQUAL_STR(ST_GetStimsetList(searchString = basename + "*"), "")
 End
 
+static Function WB_ShowsShorthandsOfTTLCombineFormula()
+
+	string setNameA, setNameCombine, win, formula, shorthand
+	variable idx
+
+	setNameA = ST_CreateStimSet("setA", CHANNEL_TYPE_TTL)
+	ST_SetStimsetParameter(setNameA, "Total number of epochs", var = 1)
+	ST_SetStimsetParameter(setNameA, "Duration", epochIndex = 0, var = 100)
+
+	setNameCombine = ST_CreateStimSet("setCombine", CHANNEL_TYPE_TTL)
+	ST_SetStimsetParameter(setNameCombine, "Total number of epochs", var = 1)
+	ST_SetStimsetParameter(setNameCombine, "Type of Epoch 0", var = EPOCH_TYPE_COMBINE)
+	ST_SetStimsetParameter(setNameCombine, "Combine epoch formula version", epochIndex = 0, str = WAVEBUILDER_COMBINE_FORMULA_VER)
+	ST_SetStimsetParameter(setNameCombine, "Combine epoch formula", epochIndex = 0, str = LowerStr(setNameA) + "?*2")
+
+	win = WBP_CreateWaveBuilderPanel()
+	PGC_SetAndActivateControl(win, "popup_WaveBuilder_SetList", str = setNameCombine)
+
+	WAVE/T epochCombineList = GetWBEpochCombineList(CHANNEL_TYPE_TTL)
+	Make/FREE/T/N=(DimSize(epochCombineList, ROWS)) stimsets = epochCombineList[p][%Stimset]
+	idx = GetRowIndex(stimsets, str = setNameA)
+	REQUIRE_EQUAL_VAR(IsFinite(idx), 1)
+	shorthand = epochCombineList[idx][%Shorthand]
+
+	formula = GetSetVariableString(win, "setvar_combine_formula_T6")
+	CHECK_EQUAL_STR(formula, shorthand + "*2")
+End
+
 Function CombineStimsetSubStrings()
 
 	string setNameA, setNameAA, setNameCombine
