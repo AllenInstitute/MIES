@@ -1007,6 +1007,27 @@ Function CheckPSQChunkTimes(string dev, WAVE chunkTimes, [variable sweep])
 	endif
 End
 
+/// @brief Check which sweeps have the labnotebook entry #ITI_FINISHED_EARLY_KEY
+///
+/// The entry is present, on or off, for the ITI after a sweep which was stopped with
+/// #ANALYSIS_FUNC_RET_AUTOBIAS, if there is an ITI at all. Whether there is one depends on when the
+/// hardware delivers the data for stopping the sweep, the value of the entry on whether autobias
+/// reaches the target voltage.
+///
+/// @param dev               device
+/// @param stoppedByTargetV  1 if the sweep was stopped by the target voltage test, 0 if not, for all sweeps
+Function CheckAutobiasEarlyITIEntries(string dev, WAVE stoppedByTargetV)
+
+	variable numSweeps
+
+	WAVE numericalValues = GetLBNumericalValues(dev)
+
+	numSweeps = DimSize(stoppedByTargetV, ROWS)
+	Make/FREE/D/N=(numSweeps) present = IsFinite(GetLastSettingIndep(numericalValues, p, ITI_FINISHED_EARLY_KEY, UNKNOWN_MODE))
+	Make/FREE/D/N=(numSweeps) expected = stoppedByTargetV[p] && GetLastSettingIndep(numericalValues, p, "Inter-trial interval (effective)", UNKNOWN_MODE) > 0
+	CHECK_EQUAL_WAVES(present, expected, mode = WAVE_DATA)
+End
+
 /// @brief Check the start/end positions of the given user epochs
 ///
 /// @param dev              device

@@ -1258,6 +1258,9 @@ Function DAP_OneTimeCallBeforeDAQ(string device, variable runMode)
 	NVAR repurposeTime = $GetRepurposedSweepTime(device)
 	repurposeTime = 0
 
+	NVAR midSweepResult = $GetMidSweepAnalysisFunctionResult(device)
+	midSweepResult = NaN
+
 	NVAR raCycleID = $GetRepeatedAcquisitionCycleID(device)
 	raCycleID = DAP_GetRAAcquisitionCycleID(device)
 
@@ -4917,10 +4920,8 @@ static Function DAP_UnlockDevice(string device)
 		WAVE/Z/SDFR=dfr ActiveDeviceList
 		DAP_ClearWaveIfExists(ActiveDeviceList)
 
-		DFREF dfr = GetActiveDAQDevicesTimerFolder()
-		WAVE/Z/SDFR=dfr ActiveDevTimeParam, TimerFunctionListWave
-		DAP_ClearWaveIfExists(ActiveDevTimeParam)
-		DAP_ClearWaveIfExists(TimerFunctionListWave)
+		DAP_ClearWaveIfExists(GetDQMTimerParam())
+		DAP_ClearWaveIfExists(GetDQMTimerFunctionList())
 
 		KillOrMoveToTrash(wv = GetDeviceMapping())
 	endif

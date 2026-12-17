@@ -660,7 +660,9 @@ static Function PS_RB7([string str])
 	wv[][][2]           = 1
 End
 
-static Function PS_RB7_REENTRY([string str])
+/// @param onlyTargetVFails 1 if only the target voltage test of the pre pulse baseline fails (PS_RB7a),
+///                         0 if all its tests fail (PS_RB7)
+static Function PS_RB7_Checks(string str, variable onlyTargetVFails)
 
 	variable sweepNo, setPassed, i, numEntries, onsetDelay
 	variable initialDAScale, stepsize
@@ -711,6 +713,12 @@ static Function PS_RB7_REENTRY([string str])
 	WAVE/Z oorDAScale = GetOORDAScale_IGNORE(sweepNo, str)
 	CHECK_EQUAL_WAVES(oorDAScale, {NaN, NaN, 0, 0, 0, 0, 0, NaN}, mode = WAVE_DATA)
 
+	if(onlyTargetVFails)
+		CheckAutobiasEarlyITIEntries(str, {1, 1, 0, 0, 0, 0, 0, 0})
+	else
+		CheckAutobiasEarlyITIEntries(str, {0, 0, 0, 0, 0, 0, 0, 0})
+	endif
+
 	CommonAnalysisFunctionChecks(str, sweepNo, {setPassed})
 	CheckPSQChunkTimes(str, {20, 520}, sweep = 0)
 	CheckPSQChunkTimes(str, {20, 520}, sweep = 1)
@@ -720,6 +728,37 @@ static Function PS_RB7_REENTRY([string str])
 	CheckPSQChunkTimes(str, {20, 520, 1023, 1523}, sweep = 5)
 	CheckPSQChunkTimes(str, {20, 520, 1023, 1523}, sweep = 6)
 	CheckPSQChunkTimes(str, {20, 520, 1023, 1523}, sweep = 7)
+End
+
+static Function PS_RB7_REENTRY([string str])
+
+	PS_RB7_Checks(str, 0)
+End
+
+static Function PS_RB7a_preAcq(string device)
+
+	PS_RB7_preAcq(device)
+End
+
+// UTF_TD_GENERATOR DataGenerators#DeviceNameGeneratorMD1
+static Function PS_RB7a([string str])
+
+	[STRUCT ACD_DAQSettings s] = PS_GetDAQSettings(str)
+	ACD_AcquireData(s, str)
+
+	WAVE wv = PSQ_CreateOverrideResults(str, PSQ_TEST_HEADSTAGE, PSQ_RHEOBASE)
+	// first two sweeps: baseline QC fails due to the target voltage of the pre pulse baseline
+	// rest: baseline QC passes
+	// all: no spikes, async QC passes
+	wv                = 0
+	wv[0, 1][][0]     = 1
+	wv[0][0, 1][0][2] = 0
+	wv[][][2]         = 1
+End
+
+static Function PS_RB7a_REENTRY([string str])
+
+	PS_RB7_Checks(str, 1)
 End
 
 static Function PS_RB8_preAcq(string device)

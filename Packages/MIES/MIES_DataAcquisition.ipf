@@ -228,6 +228,7 @@ Function DQ_ApplyAutoBias(string device, WAVE TPResults)
 
 	variable headStage, actualcurrent, current, targetVoltage, targetVoltageTol, setVoltage
 	variable resistance, maximumAutoBiasCurrent, lastInvocation, curTime
+	variable allInRange = 1
 
 	if(DAP_DeviceIsUnlocked(device))
 		return NaN
@@ -285,6 +286,8 @@ Function DQ_ApplyAutoBias(string device, WAVE TPResults)
 			continue
 		endif
 
+		allInRange = 0
+
 		// neuron needs a current shot
 		// I = U / R
 		current = (targetVoltage - setVoltage) / resistance
@@ -319,6 +322,12 @@ Function DQ_ApplyAutoBias(string device, WAVE TPResults)
 		AI_WriteToAmplifier(device, headStage, I_CLAMP_MODE, MCC_HOLDINGENABLE_FUNC, 1, sendToAll = 0)
 		AI_WriteToAmplifier(device, headStage, I_CLAMP_MODE, MCC_HOLDING_FUNC, current * ONE_TO_PICO, sendToAll = 0)
 	endfor
+
+	if(!allInRange)
+		return NaN
+	endif
+
+	RA_EvaluateAutobiasForEarlyITIEnd(device)
 End
 
 /// @brief Return the number of devices which have DAQ running

@@ -2599,6 +2599,8 @@ static Function PS_CR17_REENTRY([string str])
 
 	CHECK_WAVE(lbnEntries[%oorDAScale], NULL_WAVE)
 
+	CheckAutobiasEarlyITIEntries(str, {1, 0, 0, 0})
+
 	CommonAnalysisFunctionChecks(str, sweepNo, lbnEntries[%setPass])
 	Make/FREE/N=0 empty
 	CheckChirpUserEpochs(str, {20, 520}, empty, empty, sweep = 0, incomplete = 1)
