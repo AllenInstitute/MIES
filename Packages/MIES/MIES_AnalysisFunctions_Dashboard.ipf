@@ -1369,7 +1369,8 @@ static Function AD_SelectResult(string win)
 
 	WAVE selWave = GetAnaFuncDashboardselWave(dfr)
 
-	Duplicate/FREE/RMD=[*][0] selWave, selection
+	Duplicate/FREE/RMD=[*][0][0] selWave, selection
+	Redimension/N=(-1) selection
 	Make/FREE/T/N=(DimSize(selection, ROWS)) sweepList
 
 	WAVE/T info = GetAnaFuncDashboardInfoWave(AD_GetDashboardFolder(win))
