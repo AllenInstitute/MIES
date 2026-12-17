@@ -729,7 +729,7 @@ static Function WB_CalculateParameterWithDelta(variable operation, variable &val
 
 				if(IsNaN(listDelta))
 					printf "WB_AddDelta: Stimset \"%s\" has an invalid entry \"%s\" in the explicit delta values list \"%s\" of \"%s\"\r", setName, entry, list, paramName
-					value = 0
+					listDelta = 0
 				endif
 			endif
 
