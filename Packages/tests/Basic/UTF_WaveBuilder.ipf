@@ -489,6 +489,24 @@ static Function CreateBrokenCombinedSet()
 	CHECK_EQUAL_VAR(err, WAVEBUILDER_STATUS_ERROR)
 End
 
+static Function CreateCombinedSetWithoutStimsets()
+
+	string   setName
+	variable err
+
+	setName = ST_CreateStimSet("ConstantCombine", CHANNEL_TYPE_DAC)
+
+	ST_SetStimsetParameter(setName, "Total number of epochs", var = 1)
+	ST_SetStimsetParameter(setName, "Type of Epoch 0", var = EPOCH_TYPE_COMBINE)
+	ST_SetStimsetParameter(setName, "Combine epoch formula", epochIndex = 0, str = "1+2")
+	ST_SetStimsetParameter(setName, "Combine epoch formula version", epochIndex = 0, str = WAVEBUILDER_COMBINE_FORMULA_VER)
+
+	WAVE stimset = WB_CreateAndGetStimSet(setName)
+	CHECK_NO_RTE()
+	err = WB_GetWaveNoteEntryAsNumber(note(stimSet), STIMSET_ENTRY, key = STIMSET_ERROR_KEY)
+	CHECK_EQUAL_VAR(err, WAVEBUILDER_STATUS_ERROR)
+End
+
 static Function TestCaseInsensitivityWB_SplitStimsetName()
 
 	string   setPrefix
