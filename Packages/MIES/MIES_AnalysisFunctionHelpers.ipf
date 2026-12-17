@@ -1113,12 +1113,13 @@ Function AFH_GetHeadstageFromActiveADC(WAVE/Z statusADC, variable activeADCount)
 
 	variable i, s
 
-	ASSERT(DimSize(statusADC, ROWS) == LABNOTEBOOK_LAYER_COUNT, "Invalid number of rows")
 	ASSERT(activeADCount >= 0 && activeADCount < NUM_AD_CHANNELS && IsInteger(activeADCount), "Invalid activeADCount")
 
 	if(!WaveExists(statusADC))
 		return NaN
 	endif
+
+	ASSERT(DimSize(statusADC, ROWS) == LABNOTEBOOK_LAYER_COUNT, "Invalid number of rows")
 
 	for(i = 0; i < NUM_HEADSTAGES; i += 1)
 		if(IsFinite(statusADC[i]) && s == activeADCount)
