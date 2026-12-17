@@ -1497,11 +1497,13 @@ End
 /// @param data      string to convert
 static Function/S WBP_TranslateControlContents(string control, variable direction, string data)
 
+	variable channelType
+
 	strswitch(control)
 		case "setvar_combine_formula_T6":
-			if(direction == FROM_PANEL_TO_WAVE)
-				variable channelType = WBP_GetStimulusType()
+			channelType = WBP_GetStimulusType()
 
+			if(direction == FROM_PANEL_TO_WAVE)
 				STRUCT FormulaProperties fp
 				WB_FormulaSwitchToStimset(channelType, data, fp)
 				return fp.formula
