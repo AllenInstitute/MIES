@@ -263,6 +263,7 @@ End
 Function ValidFunc_V3(string device, STRUCT AnalysisFunction_V3 &s)
 
 	variable hardwareType, i
+	string setName
 
 	hardwareType = GetHardwareType(device)
 
@@ -327,7 +328,8 @@ Function ValidFunc_V3(string device, STRUCT AnalysisFunction_V3 &s)
 	endif
 	CHECK_EQUAL_VAR(s.headstage, 0)
 	CHECK_EQUAL_VAR(numType(s.sweepNo), 0)
-	CHECK_EQUAL_VAR(numType(s.sweepsInSet), 0)
+	setName = AFH_GetStimSetName(device, AFH_GetDACFromHeadstage(device, s.headstage), CHANNEL_TYPE_DAC)
+	CHECK_EQUAL_VAR(s.sweepsInSet, ST_GetStimsetParameterAsVariable(setName, "Total number of steps"))
 	CHECK_EQUAL_VAR(strlen(s.params), 0)
 
 	if(s.eventType == PRE_DAQ_EVENT || s.eventType == PRE_SET_EVENT || s.eventType == PRE_SWEEP_CONFIG_EVENT)
