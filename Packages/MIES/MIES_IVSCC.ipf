@@ -23,14 +23,17 @@ static Constant    IVS_DEFAULT_NWBVERSION = 2
 static Constant    IVS_DEFAULT_HEADSTAGE  = 0
 static StrConstant IVS_DEFAULT_DEVICE     = "ITC18USB_Dev_0"
 
-Function IVS_ConfigureMCC()
+/// @brief Initialize the settings of the MCC amplifier of the IVSCC headstage
+///
+/// @param device [optional, defaults to IVS_DEFAULT_DEVICE] locked DAEphys panel
+Function IVS_ConfigureMCC([string device])
 
-	string   device
-	variable headstage
+	variable headstage, oldTab, numErrors, initResult
 
-	variable oldTab, numErrors, initResult
+	if(ParamIsDefault(device))
+		device = IVS_DEFAULT_DEVICE
+	endif
 
-	device    = IVS_DEFAULT_DEVICE
 	headstage = IVS_DEFAULT_HEADSTAGE
 
 	// explicitly switch to the data acquistion tab to avoid having
