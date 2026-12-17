@@ -367,6 +367,23 @@ Function WB_StimsetWithNoEpochsAreNotSaved()
 	CHECK_EQUAL_STR(ST_GetStimsetList(searchString = basename + "*"), "")
 End
 
+static Function WB_SwitchToTTLKeepsDurationDeltaAndFrequency()
+
+	string win
+
+	win = WBP_CreateWaveBuilderPanel()
+	PGC_SetAndActivateControl(win, "SetVar_WaveBuilder_P1", val = 5)
+	PGC_SetAndActivateControl(win, "SetVar_WaveBuilder_P6", val = 20)
+
+	PGC_SetAndActivateControl(win, "popup_WaveBuilder_OutputType", str = "TTL")
+
+	WAVE WP = GetWaveBuilderWaveParam()
+	CHECK_EQUAL_VAR(WP[1][0][0], GetSetVariable(win, "SetVar_WaveBuilder_P1"))
+	CHECK_EQUAL_VAR(WP[6][0][0], GetSetVariable(win, "SetVar_WaveBuilder_P6"))
+	CHECK_EQUAL_VAR(WP[1][0][0], 5)
+	CHECK_EQUAL_VAR(WP[6][0][0], 20)
+End
+
 Function CombineStimsetSubStrings()
 
 	string setNameA, setNameAA, setNameCombine
