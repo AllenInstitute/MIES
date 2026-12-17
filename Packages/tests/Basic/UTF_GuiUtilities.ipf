@@ -518,3 +518,29 @@ static Function TestScrollListboxIntoView()
 End
 
 /// @}
+
+/// PEXT_SplitToSubMenus
+/// @{
+
+static Function PEXT_SplitToSubMenusKeepsAllItems()
+
+	string str
+
+	Make/FREE/T items = {"c", "a", "b"}
+	WAVE/Z/T splitMenu = PEXT_SplitToSubMenus(items)
+	CHECK_EQUAL_TEXTWAVES(splitMenu, {"a;b;c;"})
+
+	Make/FREE/T/N=10 items = num2char(char2num("a") + p)
+	WAVE/Z/T splitMenu = PEXT_SplitToSubMenus(items)
+	str = TextWaveToList(items, ";")
+	CHECK_EQUAL_TEXTWAVES(splitMenu, {str})
+End
+
+static Function PEXT_SplitToSubMenusHandlesEmptyList()
+
+	Make/FREE/T/N=0 items
+	WAVE/Z/T splitMenu = PEXT_SplitToSubMenus(items)
+	CHECK_WAVE(splitMenu, NULL_WAVE)
+End
+
+/// @}
