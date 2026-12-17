@@ -183,6 +183,41 @@ End
 
 /// @}
 
+static Function ArchiveLogFileWithFullLastPart()
+
+	string tempFolder, logFile, lastPart, newPart
+	variable fnum, i, numChunks
+
+	tempFolder = SpecialDirPath("Temporary", 0, 0, 0) + "ArchiveLogFileWithFullLastPart:"
+	DeleteFolder/Z tempFolder
+	CreateFolderOnDisk(tempFolder)
+
+	logFile  = tempFolder + "test.log"
+	lastPart = tempFolder + "test_old_0000.log"
+	newPart  = tempFolder + "test_old_0001.log"
+
+	// last archive part with less than LOG_MAX_LINESIZE left
+	Make/FREE/B/U/N=(LOG_MAX_LINESIZE) chunk
+	numChunks = LOG_ARCHIVING_SPLITSIZE / LOG_MAX_LINESIZE
+	Open fnum as lastPart
+	for(i = 0; i < numChunks; i += 1)
+		FBinWrite fnum, chunk
+	endfor
+	Close fnum
+	CHECK_LT_VAR(LOG_ARCHIVING_SPLITSIZE - GetFileSize(lastPart), LOG_MAX_LINESIZE)
+
+	Make/FREE/T logData = {"a", "b", "c"}
+	MIES_MIESUTILS_LOGGING#ArchiveLogFile(logData, logFile, 1)
+
+	WAVE/Z/T archived = LoadTextFileToWave(newPart, LOG_FILE_LINE_END)
+	CHECK_EQUAL_TEXTWAVES(archived, {"a", "b"})
+
+	WAVE/Z/T remaining = LoadTextFileToWave(logFile, LOG_FILE_LINE_END)
+	CHECK_EQUAL_TEXTWAVES(remaining, {"c"})
+
+	DeleteFolder/Z tempFolder
+End
+
 // More generic test that checks logfile preparation
 static Function CheckLogFiles()
 

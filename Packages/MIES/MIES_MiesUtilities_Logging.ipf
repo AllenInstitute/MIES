@@ -206,6 +206,8 @@ static Function ArchiveLogFile(WAVE/T logData, string fullFilePath, variable ind
 			wfprintf fNum, format, logPart
 			Close fnum
 			partIdx += 1
+		else
+			WAVE/WAVE logParts = SplitLogDataBySize(logData, LOG_FILE_LINE_END, LOG_ARCHIVING_SPLITSIZE, lastIndex = index)
 		endif
 
 		numPart   = ReplaceString(filePrefix, lastFileExists, "")
