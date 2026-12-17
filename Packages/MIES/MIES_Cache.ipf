@@ -314,11 +314,11 @@ threadsafe static Function CA_WaveScalingCRC(variable crc, WAVE wv, [variable di
 		dims = dimension + 1
 	endif
 
-	for(i = 0; i < dims; i += 1)
-		crc = StringCRC(crc, num2str(DimSize(wv, dimension)))
-		crc = StringCRC(crc, num2str(DimOffset(wv, dimension)))
-		crc = StringCRC(crc, num2str(DimDelta(wv, dimension)))
-		crc = StringCRC(crc, WaveUnits(wv, dimension))
+	for(; i < dims; i += 1)
+		crc = StringCRC(crc, num2str(DimSize(wv, i)))
+		crc = StringCRC(crc, num2str(DimOffset(wv, i)))
+		crc = StringCRC(crc, num2str(DimDelta(wv, i)))
+		crc = StringCRC(crc, WaveUnits(wv, i))
 	endfor
 
 	return crc
@@ -344,7 +344,7 @@ End
 /// @param waveRefs                   wave reference wave
 /// @param crcMode                    [optional] parameter to WaveCRC
 /// @param includeWaveScalingAndUnits [optional] include the wave scaling and units of filled dimensions
-/// @param dims                       [optional] number of dimensions to include wave scaling and units in crc
+/// @param dims                       [optional, defaults to ROWS] dimension to include wave scaling and units in crc
 static Function/S CA_WaveCRCs(WAVE/WAVE waveRefs, [variable crcMode, variable includeWaveScalingAndUnits, variable dims])
 
 	variable rows
@@ -371,7 +371,7 @@ static Function/S CA_WaveCRCs(WAVE/WAVE waveRefs, [variable crcMode, variable in
 	MultiThread/NT=(rows < NUM_ENTRIES_FOR_MULTITHREAD) crc[] = WaveCRC(0, waveRefs[p], crcMode)
 
 	if(includeWaveScalingAndUnits)
-		MultiThread/NT=(rows < NUM_ENTRIES_FOR_MULTITHREAD) crc[] = CA_WaveScalingCRC(crc[p], waveRefs[p])
+		MultiThread/NT=(rows < NUM_ENTRIES_FOR_MULTITHREAD) crc[] = CA_WaveScalingCRC(crc[p], waveRefs[p], dimension = dims)
 	endif
 
 	return NumericWaveToList(crc, ";", format = "%.15g")
