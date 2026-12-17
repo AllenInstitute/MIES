@@ -2284,6 +2284,25 @@ static Constant HW_NI_FIFOSIZE = 120
 // HW_NI_FIFO_MIN_FREE_DISC_SPACE = 2      * 120            *              8 * 500000
 static Constant HW_NI_FIFO_MIN_FREE_DISK_SPACE = 960000000
 
+/// @brief Return the free disk space [B] in the temporary folder which is required for the NI FIFO
+///
+/// Tests can raise it with the entry `NIFIFOMinFreeDiskSpace` in the JSON wave note of the override results.
+Function HW_NI_GetFIFOMinFreeDiskSpace()
+
+#ifdef AUTOMATED_TESTING
+	variable minFreeDiskSpace
+
+	if(TestOverrideActive())
+		minFreeDiskSpace = JWN_GetNumberFromWaveNote(GetOverrideResults(), "NIFIFOMinFreeDiskSpace")
+		if(!IsNaN(minFreeDiskSpace))
+			return minFreeDiskSpace
+		endif
+	endif
+#endif // AUTOMATED_TESTING
+
+	return HW_NI_FIFO_MIN_FREE_DISK_SPACE
+End
+
 /// @name Functions for interfacing with National Instruments Hardware
 ///
 
@@ -2291,7 +2310,7 @@ static Constant HW_NI_FIFO_MIN_FREE_DISK_SPACE = 960000000
 static Function HW_NI_StartAcq(variable deviceID, variable triggerMode, [variable flags, variable repeat])
 
 	string device, realDeviceOrPressure, FIFONote, noteID, fifoName, errMsg
-	variable i, pos, endpos, channelTimeOffset, err
+	variable i, pos, endpos, channelTimeOffset, err, minFreeDiskSpace
 
 	DEBUGPRINTSTACKINFO()
 
@@ -2302,11 +2321,12 @@ static Function HW_NI_StartAcq(variable deviceID, variable triggerMode, [variabl
 	device               = HW_GetMainDeviceName(HARDWARE_NI_DAC, deviceID, flags = flags)
 	realDeviceOrPressure = HW_GetDeviceName(HARDWARE_NI_DAC, deviceID, flags = flags)
 	SVAR scanStr = $GetNI_AISetup(device)
-	fifoName = GetNIFIFOName(deviceID)
+	fifoName         = GetNIFIFOName(deviceID)
+	minFreeDiskSpace = HW_NI_GetFIFOMinFreeDiskSpace()
 	AssertOnAndClearRTError()
 	try
-		if(!HasEnoughDiskspaceFree(SpecialDirPath("Temporary", 0, 0, 0), HW_NI_FIFO_MIN_FREE_DISK_SPACE))
-			printf "%s: Can not start acquisition. Not enough free disk space for data buffer.\rThe free disk space is less than %.0W0PB.\r", device, HW_NI_FIFO_MIN_FREE_DISK_SPACE
+		if(!HasEnoughDiskspaceFree(SpecialDirPath("Temporary", 0, 0, 0), minFreeDiskSpace))
+			printf "%s: Can not start acquisition. Not enough free disk space for data buffer.\rThe free disk space is less than %.0W0PB.\r", device, minFreeDiskSpace
 			ControlWindowToFront()
 			return NaN
 		endif
