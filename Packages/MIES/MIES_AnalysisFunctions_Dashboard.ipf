@@ -1353,7 +1353,7 @@ static Function AD_SelectResult(string win)
 	string bspPanel, list
 	variable numEntries, i
 
-	if(!BSP_HasBoundDevice(win))
+	if(!BSP_HasBoundDevice(win) || !BSP_IsActive(win, MIES_BSP_DS))
 		return NaN
 	endif
 
