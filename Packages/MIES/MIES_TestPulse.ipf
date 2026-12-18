@@ -969,13 +969,16 @@ End
 Function TP_AutoTPGenerateNewCycleID(string device, [variable headstage, variable first, variable last])
 
 	if(!ParamIsDefault(headstage))
+		ASSERT(ParamIsDefault(first) && ParamIsDefault(last), "headstage can not be combined with first and last")
 		first = headstage
 		last  = headstage
 	elseif(!ParamIsDefault(first) && !ParamIsDefault(last))
 		// nothing to set
-	elseif(!ParamIsDefault(headstage) && !ParamIsDefault(first) && !ParamIsDefault(last))
+	elseif(ParamIsDefault(first) && ParamIsDefault(last))
 		first = 0
-		last  = NUM_HEADSTAGES
+		last  = NUM_HEADSTAGES - 1
+	else
+		FATAL_ERROR("first and last must be given together")
 	endif
 
 	WAVE TPSettings = GetTPSettings(device)

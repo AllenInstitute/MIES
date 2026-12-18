@@ -65,6 +65,29 @@ static Function/WAVE GetLBNSingleEntry_IGNORE(string device)
 	return wv
 End
 
+// UTF_TD_GENERATOR DataGenerators#DeviceNameGeneratorMD1
+static Function AutoTP_NewCycleIDForAllHeadstages([string str])
+
+	ACD_CreateLockedDAEphys(str)
+
+	WAVE TPSettings = GetTPSettings(str)
+	Duplicate/FREE/RMD=[FindDimLabel(TPSettings, ROWS, "autoTPCycleID")][] TPSettings, before
+
+	TP_AutoTPGenerateNewCycleID(str)
+
+	Duplicate/FREE/RMD=[FindDimLabel(TPSettings, ROWS, "autoTPCycleID")][] TPSettings, after
+	Redimension/N=(LABNOTEBOOK_LAYER_COUNT) before, after
+
+	Make/FREE/D/N=(NUM_HEADSTAGES) valid = IsFinite(after[p])
+	CHECK_EQUAL_WAVES(valid, {1, 1, 1, 1, 1, 1, 1, 1}, mode = WAVE_DATA)
+
+	Make/FREE/D/N=(NUM_HEADSTAGES) changed = !EqualValuesOrBothNaN(before[p], after[p])
+	CHECK_EQUAL_WAVES(changed, {1, 1, 1, 1, 1, 1, 1, 1}, mode = WAVE_DATA)
+
+	// the entry for all headstages is untouched
+	CHECK_EQUAL_VAR(EqualValuesOrBothNaN(after[INDEP_HEADSTAGE], before[INDEP_HEADSTAGE]), 1)
+End
+
 static Function AutoTP_OptimumValues_preAcq(string device)
 
 	WAVE overrideResults = MIES_TP#TP_CreateOverrideResults(device, TP_OVERRIDE_RESULTS_AUTO_TP)
