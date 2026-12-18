@@ -2058,6 +2058,10 @@ Function WB_ParseCombinerFormula(variable channelType, string formula, variable 
 	endif
 
 	numStimsets = ItemsInList(trans.stimsetList)
+	if(!numStimsets)
+		return 1
+	endif
+
 	for(i = 0; i < numStimsets; i += 1)
 		WAVE/Z wv = WB_CreateAndGetStimSet(StringFromList(i, trans.stimsetList))
 		ASSERT(WaveExists(wv), "all stimsets of current formula should have been created previously by WB_GetStimset()")
