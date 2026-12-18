@@ -835,7 +835,7 @@ static Function WBP_ChangeWaveType()
 		// recreate SegWvType with its defaults
 		KillOrMoveToTrash(wv = GetSegmentTypeWave())
 
-		WP[1, 6][][] = 0
+		WP[2, 5][][] = 0
 
 		SetVariable SetVar_WaveBuilder_P2, win=$panel, limits={0, 1, 1}
 		DisableControls(panel, list)
