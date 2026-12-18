@@ -1751,7 +1751,7 @@ End
 /// @return existing sweep number or INVALID_SWEEP_NUMBER in case no such sweep could be found
 static Function PSQ_GetLastPassingLongRHSweep(string device, variable headstage, variable duration)
 
-	string key
+	string setPassKey, pulseDurKey, spikeDetectKey
 	variable i, j, setSweep, numSetSweeps, numEntries, sweepNo, setQC, numPassingSweeps
 
 	if(TestOverrideActive())
@@ -1766,8 +1766,11 @@ static Function PSQ_GetLastPassingLongRHSweep(string device, variable headstage,
 
 	WAVE numericalValues = GetLBNumericalValues(device)
 
-	key = CreateAnaFuncLBNKey(PSQ_RHEOBASE, PSQ_FMT_LBN_SET_PASS, query = 1)
-	WAVE/Z sweeps = GetSweepsWithSetting(numericalValues, key)
+	setPassKey     = CreateAnaFuncLBNKey(PSQ_RHEOBASE, PSQ_FMT_LBN_SET_PASS, query = 1)
+	pulseDurKey    = CreateAnaFuncLBNKey(PSQ_RHEOBASE, PSQ_FMT_LBN_PULSE_DUR, query = 1)
+	spikeDetectKey = CreateAnaFuncLBNKey(PSQ_RHEOBASE, PSQ_FMT_LBN_SPIKE_DETECT, query = 1)
+
+	WAVE/Z sweeps = GetSweepsWithSetting(numericalValues, setPassKey)
 
 	if(!WaveExists(sweeps))
 		return INVALID_SWEEP_NUMBER
@@ -1778,7 +1781,7 @@ static Function PSQ_GetLastPassingLongRHSweep(string device, variable headstage,
 	for(i = numEntries - 1; i >= 0; i -= 1)
 		sweepNo = sweeps[i]
 
-		setQC = GetLastSettingIndep(numericalValues, sweepNo, key, UNKNOWN_MODE)
+		setQC = GetLastSettingIndep(numericalValues, sweepNo, setPassKey, UNKNOWN_MODE)
 
 		if(!setQC)
 			// set QC failed
@@ -1786,8 +1789,7 @@ static Function PSQ_GetLastPassingLongRHSweep(string device, variable headstage,
 		endif
 
 		// check that the pulse duration was long enough
-		key = CreateAnaFuncLBNKey(PSQ_RHEOBASE, PSQ_FMT_LBN_PULSE_DUR, query = 1)
-		WAVE/Z setting = GetLastSettingSCI(numericalValues, sweepNo, key, headstage, UNKNOWN_MODE)
+		WAVE/Z setting = GetLastSettingSCI(numericalValues, sweepNo, pulseDurKey, headstage, UNKNOWN_MODE)
 
 		if(!WaveExists(setting) || setting[headstage] < duration)
 			continue
@@ -1800,8 +1802,7 @@ static Function PSQ_GetLastPassingLongRHSweep(string device, variable headstage,
 		numSetSweeps = DimSize(setSweeps, ROWS)
 		for(j = numSetSweeps - 1; j >= 0; j -= 1)
 			setSweep = setSweeps[j]
-			key      = CreateAnaFuncLBNKey(PSQ_RHEOBASE, PSQ_FMT_LBN_SPIKE_DETECT, query = 1)
-			WAVE/Z spikeDetect = GetLastSetting(numericalValues, setSweep, key, UNKNOWN_MODE)
+			WAVE/Z spikeDetect = GetLastSetting(numericalValues, setSweep, spikeDetectKey, UNKNOWN_MODE)
 
 			// and return the last spiking one
 			if(WaveExists(spikeDetect) && spikeDetect[headstage] == 1)
