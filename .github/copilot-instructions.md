@@ -76,6 +76,9 @@ End
 - Use `WAVE/Z` for optional waves that may not exist
 - Use `MakeWaveFree()` to convert persistent waves to free waves
 - Always validate wave references before use
+- Create numeric waves in double precision, e.g. `Make/FREE/D wv = {1, 2}` or `Make/D/N=(5) wv`. Without
+  `/D` (or another type flag) `Make` creates single precision waves, which silently lose precision for
+  values like timestamps, amplifier gains or large integers
 
 ### Error Handling
 
@@ -87,6 +90,17 @@ End
   code paths that unconditionally abort -- the dedicated name makes "this always aborts" explicit
   at the call site
 - Use `DEBUGPRINT()` for debug output (only active when `DEBUGGING_ENABLED` is defined)
+
+### Return Values
+
+- Functions returning a variable return `NaN` by default when no `return` statement is reached
+- If a function has no defined return values and no caller evaluates its result, early returns use
+  `return NaN` (the same as the default) and the regular path needs no `return` statement. Do not
+  invent return values like `return 0` or `return 1` for such functions, and do not check them in tests;
+  test the effect of the function instead
+- If a function defines specific return values which callers evaluate, e.g. `0`/`1` for false/true or
+  `0`/`NaN` for success/error, all return paths must return one of the defined values and the values
+  are documented with `@returns`
 
 ### Constants
 
@@ -122,6 +136,11 @@ functions, is the separate `PerformSubsystemEntry_TS()`, which does wrap
   hook(...)=`/`tooltipHook(...)=` functions; functions invoked only via `Menu`/`TablePopup`/
   `userdata(Items)=` popup-extension buttons (these start from interpreted Igor Pro mode, not a
   normal function-call chain)
+- Do not add it to the public functions of the utility files (`MIES_Utilities_*.ipf`,
+  `MIES_MiesUtilities_*.ipf`, `MIES_GlobalStringAndVariableAccess.ipf`), including replacements of
+  XOP functions: the guard is meant for calls between MIES modules, and utilities are called from
+  within them. The only guarded function there is the asynchronous readout callback
+  `UploadJSONPayloadAsyncReadout`, which the async framework calls
 
 ### Conditional Compilation Branches (`#if exists(...) / #else`)
 
@@ -235,6 +254,14 @@ Test categories:
 - Test cases must not leave any new permanent objects in their data folder hierarchy
 - If the same test is applied for different input data then a single test case has to be created and the input data provided through a data generator function
 - Data generator functions must be in Packages/tests/UTF_DataGenerators.ipf and declared as static
+- Test cases for specific hardware select it with a data generator like `DataGenerators#GetITCDevices`,
+  which returns no devices for the other hardware types, instead of enclosing the test case in
+  `#ifdef TESTS_WITH_*_HARDWARE`. So all hardware types have the same number of test cases, and some
+  of them are just skipped
+- Special cases for tests in production code, e.g. reading the override results with
+  `TestOverrideActive()`/`GetOverrideResults()`, must be enclosed in `#ifdef AUTOMATED_TESTING` ...
+  `#endif // AUTOMATED_TESTING`, which makes it much less likely that test code interferes with
+  production code
 - Any new utility function that is created for a generic task in either MIES_Utilities*.ipf or MIES_MiesUtilities*.ipf must have its own test cases
 - Test cases may call static MIES functions by prefixing the ModuleName defined in the MIES procedure files when AUTOMATED_TESTING is defined
 - Run a single test case via `RunWithOpts(testcase="TestName", testsuite="UTF_SomeFile.ipf")`
