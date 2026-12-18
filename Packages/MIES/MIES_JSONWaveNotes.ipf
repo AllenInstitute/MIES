@@ -213,6 +213,15 @@ threadsafe Function/S JWN_GetWaveNoteHeader(WAVE/Z wv)
 	return StringFromList(0, note(wv), WAVE_NOTE_JSON_SEPARATOR)
 End
 
+/// @brief Release the JSON document and abort if `ret`, the return value of a JSON_* function called with `ignoreErr = 1`, signals an error
+threadsafe static Function JWN_ReleaseAndAbortOnError(variable ret, variable jsonID, string jsonPath)
+
+	if(IsNaN(ret))
+		JSON_Release(jsonID)
+		FATAL_ERROR("Could not modify the JSON wave note at " + jsonPath)
+	endif
+End
+
 /// @brief Writes a wave note from header string and json back. Releases json if `release` is true (default).
 threadsafe static Function JWN_WriteWaveNote(WAVE wv, string header, variable jsonID, [variable release])
 
@@ -243,7 +252,7 @@ threadsafe Function JWN_SetNumberInWaveNote(WAVE wv, string jsonPath, variable v
 	ASSERT_TS(!IsEmpty(jsonPath), "Empty jsonPath")
 
 	jsonID = JWN_GetWaveNoteAsJSON(wv)
-	JSON_SetVariable(jsonID, jsonPath, val)
+	JWN_ReleaseAndAbortOnError(JSON_SetVariable(jsonID, jsonPath, val, ignoreErr = 1), jsonID, jsonPath)
 	JWN_WriteWaveNote(wv, JWN_GetWaveNoteHeader(wv), jsonID)
 End
 
@@ -260,7 +269,7 @@ threadsafe Function JWN_SetStringInWaveNote(WAVE wv, string jsonPath, string str
 	ASSERT_TS(!IsEmpty(jsonPath), "Empty jsonPath")
 
 	jsonID = JWN_GetWaveNoteAsJSON(wv)
-	JSON_SetString(jsonID, jsonPath, str)
+	JWN_ReleaseAndAbortOnError(JSON_SetString(jsonID, jsonPath, str, ignoreErr = 1), jsonID, jsonPath)
 	JWN_WriteWaveNote(wv, JWN_GetWaveNoteHeader(wv), jsonID)
 End
 
@@ -289,7 +298,7 @@ threadsafe Function JWN_SetWaveInWaveNote(WAVE wv, string jsonPath, WAVE noteWav
 		// create an array at jsonPath with noteWave ROWS entries
 		jsonID = JWN_GetWaveNoteAsJSON(wv)
 		Make/FREE/N=(DimSize(noteWave, ROWS)) junk
-		JSON_SetWave(jsonID, jsonPath, junk)
+		JWN_ReleaseAndAbortOnError(JSON_SetWave(jsonID, jsonPath, junk, ignoreErr = 1), jsonID, jsonPath)
 		JWN_WriteWaveNote(wv, JWN_GetWaveNoteHeader(wv), jsonID)
 
 		WAVE/WAVE waveRef = noteWave
@@ -306,7 +315,7 @@ threadsafe Function JWN_SetWaveInWaveNote(WAVE wv, string jsonPath, WAVE noteWav
 	endif
 
 	jsonID = JWN_GetWaveNoteAsJSON(wv)
-	JSON_SetWave(jsonID, jsonPath, noteWave)
+	JWN_ReleaseAndAbortOnError(JSON_SetWave(jsonID, jsonPath, noteWave, ignoreErr = 1), jsonID, jsonPath)
 	JWN_WriteWaveNote(wv, JWN_GetWaveNoteHeader(wv), jsonID)
 End
 
@@ -323,7 +332,7 @@ threadsafe Function/WAVE JWN_CreatePath(WAVE wv, string jsonPath)
 	ASSERT_TS(WaveExists(wv), "Missing wave")
 
 	jsonID = JWN_GetWaveNoteAsJSON(wv)
-	JSON_AddTreeObject(jsonID, jsonPath)
+	JWN_ReleaseAndAbortOnError(JSON_AddTreeObject(jsonID, jsonPath, ignoreErr = 1), jsonID, jsonPath)
 	JWN_WriteWaveNote(wv, JWN_GetWaveNoteHeader(wv), jsonID)
 End
 
