@@ -723,6 +723,7 @@ threadsafe static Function/S CheckDimensionLabels(WAVE/Z wv)
 				endif
 
 				sprintf text, "Wave ref wave has wave with the following invalid dimension label (invalid linear index %d): %s", idx, entry
+				msg += text
 			endfor
 		endif
 	endif
