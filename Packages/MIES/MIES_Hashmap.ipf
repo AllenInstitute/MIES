@@ -482,7 +482,25 @@ End
 ///
 /// Version 1:
 /// - One wave for all keys and one for values instead of one for each bucket, rows for buckets and columns for filled entries
+///
+/// @return hashmap with latest wave layout or a null wave reference in case of error
 threadsafe Function/WAVE HM_Upgrade(WAVE/WAVE hashmap)
+
+	variable err
+
+	AssertOnAndClearRTError()
+	try
+		WAVE/Z wv = HM_UpgradeImpl(hashmap); AbortOnRTE
+		return wv
+	catch
+		err = ClearRTError()
+		printf "Upgrading the hashmap failed with error %d.\r", err
+	endtry
+
+	return $""
+End
+
+threadsafe static Function/WAVE HM_UpgradeImpl(WAVE/WAVE hashmap)
 
 	variable size, valueType, i, isStr, numEntries, newSize
 
@@ -491,6 +509,10 @@ threadsafe Function/WAVE HM_Upgrade(WAVE/WAVE hashmap)
 	endif
 
 	// BEGIN wave layout no version
+	if(!WaveExists(hashmap[HM_MGMT_ROW]) || !WaveExists(hashmap[HM_HASHMAP_ROW]))
+		return $""
+	endif
+
 	WAVE old_usedRows = WaveRef(hashmap[HM_MGMT_ROW], row = 0)
 
 	size = DimSize(hashmap[HM_HASHMAP_ROW], ROWS)
@@ -540,8 +562,6 @@ threadsafe Function/WAVE HM_Upgrade(WAVE/WAVE hashmap)
 			values[i][0, numEntries - 1] = old_values[q]
 		endif
 	endfor
-
-	SetWaveVersion(result, HM_HASHMAP_WAVE_VERSION)
 
 	return result
 End

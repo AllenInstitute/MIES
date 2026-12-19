@@ -585,7 +585,7 @@ End
 ///
 /// @param nwbVersion            major NWB format version, one of 1 or 2 (aka NWB_VERSION_LATEST)
 /// @param device                [optional, defaults to all devices] when set, only data for the given single device is exported
-/// @param overrideFullFilePath  [optional, defaults to auto-gen] use this full file path instead of an internally derived one, only valid when single device has data
+/// @param overrideFullFilePath  [optional, defaults to auto-gen] use this full file path instead of an internally derived one, only valid for data from a single device
 /// @param overrideFileTemplate  [optional, defaults to auto-gen] use this template file path instead of an internally derived one
 /// @param writeStoredTestPulses [optional, defaults to false] store the raw test pulse data
 /// @param writeIgorHistory      [optional, defaults to true] store the Igor Pro history and the log file
@@ -1001,7 +1001,15 @@ static Function NWB_AppendStoredTestPulses(string device, variable nwbVersion, v
 
 	for(i = 0; i < index; i += 1)
 		sprintf name, "StoredTestPulses_%d", i
-		H5_WriteDataset(locationID, name, wv = storedTP[i], compressionMode = compressionMode, overwrite = 1, writeIgorAttr = 1)
+		WAVE/Z wv = storedTP[i]
+
+		if(!WaveExists(wv))
+			printf "Skipping export of stored testpulse %d as it does not exist.\r", i
+			ControlWindowToFront()
+			continue
+		endif
+
+		H5_WriteDataset(locationID, name, wv = wv, compressionMode = compressionMode, overwrite = 1, writeIgorAttr = 1)
 
 		if(nwbVersion == 2)
 			WriteNeuroDataType(locationID, name, "TestpulseRawData")
