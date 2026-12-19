@@ -192,7 +192,7 @@ static Function IH_Cleanup()
 			ASYNC_WaitForWLCToFinishAndRemove(WORKLOADCLASS_URL, Inf); AbortOnRTE
 		endif
 	catch
-		ClearRTError()
+		err = ClearRTError()
 		BUG("Caught runtime error or assertion: " + num2istr(err))
 	endtry
 
