@@ -5042,7 +5042,7 @@ Function PSQ_DAScale(string device, STRUCT AnalysisFunction_V3 &s)
 
 						WAVE fitWave = $(CleanupName("fit_" + NameOfWave(spikeFrequencies), 0))
 
-						WAVE curveFitWave = GetAnalysisFuncDAScaleFreqFit(device, i)
+						WAVE curveFitWave = GetAnalysisFuncDAScaleFreqFit(device, s.headstage)
 						Duplicate/O fitWave, curveFitWave
 
 						if(showPlot)

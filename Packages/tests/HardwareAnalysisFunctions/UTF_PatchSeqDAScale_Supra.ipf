@@ -163,6 +163,9 @@ static Function PS_DS_Supra1_REENTRY([string str])
 	WAVE/Z fISlopeReached = GetLBNEntries_IGNORE(str, sweepNo, PSQ_FMT_LBN_DA_fI_SLOPE_REACHED_PASS)
 	CHECK_EQUAL_WAVES(fISlopeReached, {0, 0}, mode = WAVE_DATA)
 
+	WAVE fitWave = GetAnalysisFuncDAScaleFreqFit(str, PSQ_TEST_HEADSTAGE)
+	CHECK_EQUAL_VAR(HasOneValidEntry(fitWave), 1)
+
 	WAVE/Z/T opMode = GetLBNEntries_IGNORE(str, sweepNo, PSQ_FMT_LBN_DA_OPMODE)
 	CHECK_EQUAL_TEXTWAVES(opMode, {PSQ_DS_SUPRA, PSQ_DS_SUPRA}, mode = WAVE_DATA)
 
