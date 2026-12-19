@@ -4,6 +4,7 @@
 #pragma ModuleName       = SweepBrowserTests
 
 static StrConstant RESTORE_DATA_FILENAME = "input:AB_SweepsFromMultipleDevices.pxp"
+static StrConstant DDAQ_OODDAQ_FILENAME  = "input:dDAQ_and_oodDAQ_two_headstages.nwb"
 
 /// UTF_TD_GENERATOR HistoricDataHelpers#GetHistoricDataFilesWithTTLData
 static Function TestTTLDisplayWithNoEpochInfo([string str])
@@ -169,6 +170,98 @@ static Function RestoreDataRestoresAllSweeps()
 		CHECK_WAVE(backup, NUMERIC_WAVE)
 		CHECK_EQUAL_WAVES(wv, backup, mode = WAVE_DATA)
 	endfor
+End
+
+/// UTF_TD_GENERATOR HistoricDataHelpers#GetHistoricDataFilesForSweepBackups
+static Function AverageTracesUseFullRange([string str])
+
+	string file, abWin, sweepBrowsers, win, bsPanel, trace, range
+
+	file = "input:" + str
+
+	[abWin, sweepBrowsers] = OpenAnalysisBrowser({file}, loadSweeps = 1)
+
+	win     = StringFromList(0, sweepBrowsers)
+	bsPanel = BSP_GetPanel(win)
+
+	PGC_SetAndActivateControl(bsPanel, "check_BrowserSettings_OVS", val = CHECKBOX_SELECTED)
+	PGC_SetAndActivateControl(bsPanel, "popup_overlaySweeps_select", str = "All")
+	PGC_SetAndActivateControl(bsPanel, "check_Calculation_AverageTraces", val = CHECKBOX_SELECTED)
+
+	WAVE/T traces = ListToTextWave(GrepList(TraceNameList(win, ";", 1), "average"), ";")
+	REQUIRE_GT_VAR(DimSize(traces, ROWS), 0)
+
+	for(trace : traces)
+		WAVE averageWave = TraceNameToWaveRef(win, trace)
+		CHECK_GT_VAR(DimSize(averageWave, ROWS), 1)
+
+		range = StringByKey("YRANGE", TraceInfo(win, trace, 0))
+		INFO("trace: %s, range: %s", s0 = trace, s1 = range)
+		CHECK_EQUAL_STR(range, "[*]")
+	endfor
+End
+
+/// @brief Open the dDAQ/oodDAQ file with the given sweeps overlayed, dDAQ display mode and average traces
+static Function/S OpenDDAQFileWithAverages(WAVE sweeps)
+
+	string abWin, sweepBrowsers, win, bsPanel
+
+	Make/FREE/T files = {DDAQ_OODDAQ_FILENAME}
+	DownloadFilesIfRequired(files)
+	[abWin, sweepBrowsers] = OpenAnalysisBrowser(files, loadSweeps = 1)
+
+	win     = StringFromList(0, sweepBrowsers)
+	bsPanel = BSP_GetPanel(win)
+
+	PGC_SetAndActivateControl(bsPanel, "check_BrowserSettings_OVS", val = CHECKBOX_SELECTED)
+	OVS_ChangeSweepSelectionState(win, CHECKBOX_SELECTED, sweeps = sweeps, invertOthers = 1)
+	PGC_SetAndActivateControl(bsPanel, "check_BrowserSettings_dDAQ", val = CHECKBOX_SELECTED)
+	PGC_SetAndActivateControl(bsPanel, "check_Calculation_AverageTraces", val = CHECKBOX_SELECTED)
+
+	return win
+End
+
+/// @brief Check that every average trace shows the same region as the sweep traces on its vertical axis
+static Function CheckAverageTraceRegions(string win, variable numAverageTraces)
+
+	string trace, axis, averageRange, sweepRange
+
+	WAVE/Z/T averageTraces = TUD_GetUserDataAsWave(win, "traceName", keys = {"traceType"}, values = {"Average"})
+	REQUIRE_WAVE(averageTraces, TEXT_WAVE)
+	CHECK_EQUAL_VAR(DimSize(averageTraces, ROWS), numAverageTraces)
+
+	for(trace : averageTraces)
+		axis = StringByKey("YAXIS", TraceInfo(win, trace, 0))
+
+		WAVE/Z/T sweepTraces = TUD_GetUserDataAsWave(win, "traceName", keys = {"traceType", "YAXIS"}, values = {"sweep", axis})
+		REQUIRE_WAVE(sweepTraces, TEXT_WAVE)
+
+		// the sweep traces display the first column of the sweep data
+		sweepRange   = RemoveEnding(StringByKey("YRANGE", TraceInfo(win, sweepTraces[0], 0)), "[0]")
+		averageRange = StringByKey("YRANGE", TraceInfo(win, trace, 0))
+		INFO("trace: %s, axis: %s", s0 = trace, s1 = axis)
+		CHECK_EQUAL_STR(averageRange, sweepRange)
+	endfor
+End
+
+static Function AverageTracesUseDDAQRegions()
+
+	string win
+
+	win = OpenDDAQFileWithAverages({0, 1})
+
+	// two regions for each of the two headstages
+	CheckAverageTraceRegions(win, 4)
+End
+
+static Function AverageTracesUseOodDAQRegions()
+
+	string win
+
+	win = OpenDDAQFileWithAverages({2, 3})
+
+	// twelve regions for each of the two headstages, shown for both headstages
+	CheckAverageTraceRegions(win, 48)
 End
 
 /// UTF_TD_GENERATOR HistoricDataHelpers#GetHistoricDataFilesForSweepBackups
