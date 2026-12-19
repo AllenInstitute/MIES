@@ -2749,6 +2749,8 @@ static Function/WAVE PSQ_DS_CalculateDAScale(STRUCT PSQ_DS_DAScaleParams &cdp, W
 
 	[fitOffset, fitSlope, negSlopePassed, DAScale, apfreq, DAScalePrev] = PSQ_DS_GetValuesOfLargestDAScale(numericalValues, textualValues, sweepNo, headstage, fromRhSuAd = fromRhSuAd)
 
+	[WAVE DAScaleAll, emptySCI] = PSQ_DS_GetLabnotebookData(numericalValues, textualValues, sweepNo, headstage, PSQ_DS_DASCALE, fromRhSuAd = fromRhSuAd)
+
 	if(onlyFailingNegSlope)
 		if(IsFinite(DAScale) && IsFinite(DAScalePrev))
 			type = SelectString(fromRhSuAd, PSQ_DS_AD_FAIL_SWEEP_NEG_SLOPE, PSQ_DS_AD_FAIL_SWEEP_NEG_SLOPE_RHSUAD)
@@ -2764,26 +2766,24 @@ static Function/WAVE PSQ_DS_CalculateDAScale(STRUCT PSQ_DS_DAScaleParams &cdp, W
 		WAVE/T DAScaleWithType = PSQ_DS_CalculateDAScaleForNegSlope(cdp, type, DAScale, apfreq)
 	elseif(IsNaN(fitOffset) && IsNaN(fitSlope))
 		type = SelectString(fromRhSuAd, PSQ_DS_AD_FALLBACK, PSQ_DS_AD_FALLBACK_RHSUAD)
-		WAVE/T DAScaleWithType = PSQ_DS_CalculateDAScaleFallback(cdp, sweepNo, type, DAScale, apfreq)
+		WAVE/T DAScaleWithType = PSQ_DS_CalculateDAScaleFallback(cdp, sweepNo, type, DAScale, apfreq, DAScaleAll)
 	else
 		type = SelectString(fromRhSuAd, PSQ_DS_AD_REGULAR, PSQ_DS_AD_REGULAR_RHSUAD)
 		WAVE/T DAScaleWithType = PSQ_DS_CalculateDAScalePlain(cdp, type, fitOffset, fitSlope, DAScale, apfreq)
 	endif
 
 	// if we would suggest to acquire the same DAScale again, we do an absDAScaleStepMin step from the last DAScale value
-	[WAVE DAScaleAll, emptySCI] = PSQ_DS_GetLabnotebookData(numericalValues, textualValues, sweepNo, headstage, PSQ_DS_DASCALE, fromRhSuAd = fromRhSuAd)
-
 	[type, DAScaleNew] = PSQ_DS_AD_ParseFutureDAScaleEntry(DAScaleWithType[0])
 
-	if(GetRowIndex(DAScaleAll, val = DAScaleNew, tol = DEFAULT_TOL) > 0)
+	if(IsFinite(GetRowIndex(DAScaleAll, val = DAScaleNew, tol = DEFAULT_TOL)))
 		type = SelectString(fromRhSuAd, PSQ_DS_AD_FALLBACK, PSQ_DS_AD_FALLBACK_RHSUAD)
-		WAVE/T DAScaleWithType = PSQ_DS_CalculateDAScaleFallback(cdp, sweepNo, type, DAScaleAll[Inf], apfreq)
+		WAVE/T DAScaleWithType = PSQ_DS_CalculateDAScaleFallback(cdp, sweepNo, type, DAScaleAll[Inf], apfreq, DAScaleAll)
 	endif
 
 	return DAScaleWithType
 End
 
-static Function/WAVE PSQ_DS_CalculateDAScaleFallback(STRUCT PSQ_DS_DAScaleParams &cdp, variable sweepNo, string type, variable x, variable y)
+static Function/WAVE PSQ_DS_CalculateDAScaleFallback(STRUCT PSQ_DS_DAScaleParams &cdp, variable sweepNo, string type, variable x, variable y, WAVE DAScaleAll)
 
 	variable absDAScaleStepMin, xp
 	string msg
@@ -2798,9 +2798,14 @@ static Function/WAVE PSQ_DS_CalculateDAScaleFallback(STRUCT PSQ_DS_DAScaleParams
 	absDAScaleStepMin = cdp.daScaleStepMinNorm * y
 	xp                = round(x + absDAScaleStepMin)
 
-	if(xp == x)
+	// avoid already acquired DAScales
+	for(;;)
+		if(xp != x && IsNaN(GetRowIndex(DAScaleAll, val = xp, tol = DEFAULT_TOL)))
+			break
+		endif
+
 		xp += 1
-	endif
+	endfor
 
 	Make/T/FREE DAScaleWithType = {PSQ_DS_AD_BuildFutureDAScaleEntry(type, xp)}
 
