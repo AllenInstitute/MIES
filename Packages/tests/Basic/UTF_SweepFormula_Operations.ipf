@@ -867,6 +867,13 @@ static Function TestOperationArea()
 	Make/FREE testwave = {16}
 	REQUIRE_EQUAL_WAVES(output, testwave, mode = WAVE_DATA)
 
+	// result in double precision
+	str = "area([100000000, 100000001], 0)"
+	WAVE output = SFE_ExecuteFormula(str, win, singleResult = 1, useVariables = 0)
+	CHECK_EQUAL_VAR(WaveType(output), IGOR_TYPE_64BIT_FLOAT)
+	Make/FREE/D testwaveDouble = {100000000.5}
+	CHECK_EQUAL_WAVES(output, testwaveDouble, mode = WAVE_DATA)
+
 	// does operate column wise
 	Make/FREE/N=(5, 2) input
 	input[][0] = p

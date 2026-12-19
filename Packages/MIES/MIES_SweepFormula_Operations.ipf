@@ -499,7 +499,7 @@ static Function/WAVE SFO_OperationAreaImpl(WAVE/Z input, variable zero)
 
 	WAVE out_integrate = NewFreeWave(IGOR_TYPE_64BIT_FLOAT, 0)
 	Integrate/METH=1/DIM=(ROWS) input/D=out_integrate
-	Make/FREE/N=(max(1, DimSize(out_integrate, COLS)), DimSize(out_integrate, LAYERS)) out
+	Make/FREE/D/N=(max(1, DimSize(out_integrate, COLS)), DimSize(out_integrate, LAYERS)) out
 	Multithread out = out_integrate[DimSize(input, ROWS) - 1][p][q]
 
 	return out
