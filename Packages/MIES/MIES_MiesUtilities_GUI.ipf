@@ -615,9 +615,10 @@ Function EqualizeVerticalAxesRanges(string graph, [variable ignoreAxesWithLevelC
 			endif
 
 			if(!IsFinite(refClampMode))
-				refClampMode = clampMode
-			else
-				axisClampMode[i] = (refClampMode == clampMode) ? clampMode : -1
+				refClampMode     = clampMode
+				axisClampMode[i] = clampMode
+			elseif(refClampMode != clampMode)
+				axisClampMode[i] = -1
 			endif
 
 			WaveStats/M=2/Q/R=(xRangeBegin, xRangeEnd) wv
@@ -648,7 +649,7 @@ Function EqualizeVerticalAxesRanges(string graph, [variable ignoreAxesWithLevelC
 			continue
 		endif
 
-		if(!IsFinite(YValues[i][%minimum]) || !IsFinite(YValues[i][%minimum]))
+		if(!IsFinite(YValues[i][%minimum]) || !IsFinite(YValues[i][%maximum]))
 			continue
 		endif
 
