@@ -3,6 +3,9 @@
 #pragma rtFunctionErrors = 1
 #pragma ModuleName       = UTILSTEST_WAVEHANDLING
 
+/// Count entry of the stimset `a`, e.g. `a (1)` or `a (C1)`
+static StrConstant RTWE1D_COUNT_REGEXP = "^\\Qa\\E \\(C?[[:digit:]]+\\)$"
+
 /// EnsureLargeEnoughWave
 /// @{
 
@@ -3347,6 +3350,39 @@ Function RTWE1D_WorksWithWholeElement()
 	CHECK_EQUAL_VAR(DimSize(wv, ROWS), 2)
 	CHECK_EQUAL_STR(wv[0], "abcd")
 	CHECK_EQUAL_STR(wv[1], "aabc")
+End
+
+static Function RTWE1D_RemovesFirstRegExpMatch()
+
+	Make/FREE/T wv = {"a (1)", "b", "a (C2)", "A (3)"}
+	CHECK_EQUAL_VAR(RemoveTextWaveEntry1D(wv, RTWE1D_COUNT_REGEXP, regExp = 1), 0)
+	CHECK_EQUAL_TEXTWAVES(wv, {"b", "a (C2)", "A (3)"})
+End
+
+static Function RTWE1D_RemovesAllRegExpMatches()
+
+	Make/FREE/T wv = {"a (1)", "b", "a (C2)", "A (3)", "ab (4)"}
+	CHECK_EQUAL_VAR(RemoveTextWaveEntry1D(wv, RTWE1D_COUNT_REGEXP, regExp = 1, all = 1), 0)
+	CHECK_EQUAL_TEXTWAVES(wv, {"b", "A (3)", "ab (4)"})
+End
+
+static Function RTWE1D_ReturnsOneWithoutRegExpMatch()
+
+	Make/FREE/T wv = {"a", "b"}
+	CHECK_EQUAL_VAR(RemoveTextWaveEntry1D(wv, RTWE1D_COUNT_REGEXP, regExp = 1, all = 1), 1)
+	CHECK_EQUAL_TEXTWAVES(wv, {"a", "b"})
+End
+
+static Function RTWE1D_RegExpDoesNotSupportOptions()
+
+	Make/FREE/T wv = {"a"}
+
+	try
+		RemoveTextWaveEntry1D(wv, "a", regExp = 1, options = TXOP_WHOLE_ELEM)
+		FAIL()
+	catch
+		PASS()
+	endtry
 End
 
 Function RTWE1D_CombinedOptionsWithAll()

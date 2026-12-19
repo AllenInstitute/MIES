@@ -3,7 +3,8 @@
 #pragma rtFunctionErrors = 1
 #pragma ModuleName       = SweepBrowserTests
 
-static StrConstant RESTORE_DATA_FILENAME = "input:AB_SweepsFromMultipleDevices.pxp"
+static StrConstant RESTORE_DATA_FILENAME      = "input:AB_SweepsFromMultipleDevices.pxp"
+static StrConstant SET_SWEEP_COUNT_SECTION_RE = "DA Stimulus Sets and Set Sweep Count;(.*?)\\\\M1"
 
 /// UTF_TD_GENERATOR HistoricDataHelpers#GetHistoricDataFilesWithTTLData
 static Function TestTTLDisplayWithNoEpochInfo([string str])
@@ -198,4 +199,34 @@ static Function AllSweepDataWavesHaveBackups([string str])
 		WAVE/Z backup = GetBackupWave(wv)
 		CHECK_WAVE(backup, NUMERIC_WAVE)
 	endfor
+End
+
+static Function OVSSelectionHidesStimsetsAcquiredOnce()
+
+	string abWin, sweepBrowsers, win, choices, section
+
+	Make/FREE/T files = {"input:nwb2_H17.03.016.11.09.01.nwb"}
+	DownloadFilesIfRequired(files)
+	[abWin, sweepBrowsers] = OpenAnalysisBrowser(files, loadSweeps = 1)
+
+	win = StringFromList(0, sweepBrowsers)
+	PGC_SetAndActivateControl(BSP_GetPanel(win), "check_BrowserSettings_OVS", val = CHECKBOX_SELECTED)
+
+	choices = OVS_GetSweepSelectionChoices(win)
+	SplitString/E=SET_SWEEP_COUNT_SECTION_RE choices, section
+	CHECK_EQUAL_VAR(V_flag, 1)
+
+	Make/FREE/T expected = {"C1LSFINEST150112_DA_0 (0)", "C1NSD1SHORT17110_DA_0 (0)", "C1NSD2SHORT17110_DA_0 (0)", \
+	                        "C1RP25PR1S141203_DA_0 (0)", "C1SQCAPCHK141203_DA_0 (0)", "C1SSFINEST150112_DA_0 (0)", \
+	                        "C2CHIRP171129_DA_0 (0)", "C2CHIRP171129_DA_0 (1)", "C2CHIRP171129_DA_0 (2)",          \
+	                        "C2SSTRIPLE171103_DA_0 (0)", "C2SSTRIPLE171103_DA_0 (1)", "C2SSTRIPLE171103_DA_0 (2)", \
+	                        "C2SSTRIPLE171103_DA_0 (3)", "C2SSTRIPLE171103_DA_0 (4)", "C2SSTRIPLE171103_DA_0 (5)", \
+	                        "C2SSTRIPLE171103_DA_0 (6)", "C2SSTRIPLE171103_DA_0 (7)", "C2SSTRIPLE171103_DA_0 (8)", \
+	                        "C2SSTRIPLE171103_DA_0 (9)", "C2SSTRIPLE171103_DA_0 (10)", "EXTPEXPEND141203_DA_0 (0)"}
+	WAVE/T entries = ListToTextWave(section, ";")
+	RemoveTextWaveEntry1D(entries, "", all = 1)
+	CHECK_EQUAL_TEXTWAVES(entries, expected)
+
+	KillWindow $win
+	KillWindow $abWin
 End

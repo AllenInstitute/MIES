@@ -843,24 +843,58 @@ End
 ///
 /// @param w       text wave
 /// @param entry   element content to compare
-/// @param options [optional, defaults to #TXOP_WHOLE_ELEM] see @ref FindValueTXOP
+/// @param options [optional, defaults to #TXOP_WHOLE_ELEM] see @ref FindValueTXOP, not supported with `regExp`
 /// @param all     [optional, defaults to false] removes all entries
+/// @param regExp  [optional, defaults to false] entry is a regular expression, which is matched case sensitive
 ///
 /// @return 0 if at least one entry was found, 1 otherwise
-threadsafe Function RemoveTextWaveEntry1D(WAVE/T w, string entry, [variable options, variable all])
+threadsafe Function RemoveTextWaveEntry1D(WAVE/T w, string entry, [variable options, variable all, variable regExp])
 
 	ASSERT_TS(IsTextWave(w), "Input wave must be a text wave")
 
-	variable start, foundOnce
-
-	if(ParamIsDefault(options))
-		options = TXOP_WHOLE_ELEM
-	endif
+	variable start, foundOnce, i, numMatches
 
 	if(ParamIsDefault(all))
 		all = 0
 	else
 		all = !!all
+	endif
+
+	if(ParamIsDefault(regExp))
+		regExp = 0
+	else
+		regExp = !!regExp
+	endif
+
+	if(regExp)
+		ASSERT_TS(ParamIsDefault(options), "options are not supported for regular expressions")
+		ASSERT_TS(IsValidRegexp(entry), "Invalid regular expression")
+
+		DFREF saveDFR = GetDataFolderDFR()
+		SetDataFolder NewFreeDataFolder()
+		Grep/E=entry/INDX/Q w
+		WAVE W_Index
+		SetDataFolder saveDFR
+
+		numMatches = DimSize(W_Index, ROWS)
+		if(!numMatches)
+			return 1
+		endif
+
+		if(!all)
+			DeletePoints W_Index[0], 1, w
+			return 0
+		endif
+
+		for(i = numMatches - 1; i >= 0; i -= 1)
+			DeletePoints W_Index[i], 1, w
+		endfor
+
+		return 0
+	endif
+
+	if(ParamIsDefault(options))
+		options = TXOP_WHOLE_ELEM
 	endif
 
 	for(;;)
