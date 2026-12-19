@@ -203,6 +203,9 @@ something meaningless, on a different branch's code.
 - A duplicate function name across two independently-included copies of the same file is a real,
   specific compile error (`error: the name "X" already exists as a function`) -- relevant if a
   procedure file could ever be reachable both by direct load and via `#include` at the same time.
+- `tools/check-code.sh` searches with `git grep`, which skips untracked files. A new file then
+  passes the local run but fails the pre-push hook or CI; stage new files (`git add` or
+  `git add -N`) before running it.
 
 ## Build and Test
 
