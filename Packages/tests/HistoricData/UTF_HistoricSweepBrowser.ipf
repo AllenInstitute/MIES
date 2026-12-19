@@ -264,6 +264,46 @@ static Function AverageTracesUseOodDAQRegions()
 	CheckAverageTraceRegions(win, 48)
 End
 
+/// @brief Check that every average trace shows the full range, as without dDAQ display mode
+static Function CheckAverageTracesUseFullRange(string win, variable numAverageTraces)
+
+	string trace, range
+
+	WAVE/Z/T averageTraces = TUD_GetUserDataAsWave(win, "traceName", keys = {"traceType"}, values = {"Average"})
+	REQUIRE_WAVE(averageTraces, TEXT_WAVE)
+	REQUIRE_EQUAL_VAR(DimSize(averageTraces, ROWS), numAverageTraces)
+
+	for(trace : averageTraces)
+		range = StringByKey("YRANGE", TraceInfo(win, trace, 0))
+		INFO("trace: %s", s0 = trace)
+		CHECK_EQUAL_STR(range, "[*]")
+	endfor
+End
+
+static Function AverageTracesWithDifferentRegionsUseFullRange()
+
+	string win
+
+	win = OpenDDAQFileWithAverages({0, 1, 2, 3})
+
+	// one average for each of the two headstages
+	CheckAverageTracesUseFullRange(win, 2)
+End
+
+static Function AddingSweepWithDifferentRegionsUsesFullRange()
+
+	string win
+
+	win = OpenDDAQFileWithAverages({0, 1})
+	CheckAverageTraceRegions(win, 4)
+
+	OVS_ChangeSweepSelectionState(win, CHECKBOX_SELECTED, sweepNo = 2)
+	CheckAverageTracesUseFullRange(win, 2)
+
+	OVS_ChangeSweepSelectionState(win, CHECKBOX_UNSELECTED, sweepNo = 2)
+	CheckAverageTraceRegions(win, 4)
+End
+
 /// UTF_TD_GENERATOR HistoricDataHelpers#GetHistoricDataFilesForSweepBackups
 static Function SweepBrowserWithoutBackupWaves([string str])
 
