@@ -2649,10 +2649,12 @@ Function/S WB_SaveStimSet(string baseName, variable stimulusType, WAVE SegWvType
 	endif
 
 	if(WB_CheckForEmptyEpochs(tempName))
+		ST_RemoveStimSet(tempName)
 		return ""
 	endif
 
 	if(WB_CheckStimsetContents(stimset))
+		ST_RemoveStimSet(tempName)
 		return ""
 	endif
 
