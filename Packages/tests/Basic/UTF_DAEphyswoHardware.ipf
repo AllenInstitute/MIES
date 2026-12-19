@@ -356,3 +356,17 @@ static Function DQMRemoveTimerDistinguishesHardwareTypes()
 	CHECK_EQUAL_STR(TimerFunctionListWave[0][0], DEVICE_ITC)
 	CHECK_EQUAL_STR(TimerFunctionListWave[0][1], "FuncITC")
 End
+
+static Function DeviceNameOfUnknownDeviceIDWorks()
+
+	string name
+
+	// deviceID 7 is not registered in the tests
+	name = HW_GetMainDeviceName(HARDWARE_ITC_DAC, 7)
+	CHECK_NO_RTE()
+	CHECK_EMPTY_STR(name)
+
+	name = HW_GetDeviceName(HARDWARE_ITC_DAC, 7)
+	CHECK_NO_RTE()
+	CHECK_EMPTY_STR(name)
+End
