@@ -1115,3 +1115,41 @@ static Function PRCP_RejectsNumberOfSpikes([variable var])
 End
 
 /// @}
+
+/// @name PSQ_AccessResistanceSmoke_CheckParam
+/// @{
+
+static Function/S CheckMaxAccessToSteadyStateResistanceRatio(variable ratio)
+
+	string message
+	string params = ""
+	STRUCT CheckParametersStruct s
+
+	AFH_AddAnalysisParameterToParams(params, "MaxAccessToSteadyStateResistanceRatio", var = ratio)
+	s.params = params
+
+	// null means no error, as in AFH_CheckAnalysisParameter()
+	message = PSQ_AccessResistanceSmoke_CheckParam("MaxAccessToSteadyStateResistanceRatio", s)
+
+	return SelectString(IsNull(message), message, "")
+End
+
+// UTF_TD_GENERATOR DataGenerators#ValidAccessResistanceRatios
+static Function PARSCP_AcceptsMaxAccessToSteadyStateResistanceRatio([variable var])
+
+	string result
+
+	result = CheckMaxAccessToSteadyStateResistanceRatio(var)
+	CHECK_EMPTY_STR(result)
+End
+
+// UTF_TD_GENERATOR DataGenerators#InvalidAccessResistanceRatios
+static Function PARSCP_RejectsMaxAccessToSteadyStateResistanceRatio([variable var])
+
+	string result
+
+	result = CheckMaxAccessToSteadyStateResistanceRatio(var)
+	CHECK_NON_EMPTY_STR(result)
+End
+
+/// @}

@@ -182,6 +182,24 @@ static Function/WAVE ValidNumbersOfSpikes()
 	return wv
 End
 
+static Function/WAVE ValidAccessResistanceRatios()
+
+	Make/FREE/D wv = {0, 50, 100}
+
+	SetDimensionLabels(wv, "Zero;Fifty;Hundred", ROWS)
+
+	return wv
+End
+
+static Function/WAVE InvalidAccessResistanceRatios()
+
+	Make/FREE/D wv = {-1, 101, Inf, NaN}
+
+	SetDimensionLabels(wv, "MinusOne;HundredAndOne;Infinite;NotANumber", ROWS)
+
+	return wv
+End
+
 static Function/WAVE InvalidNumbersOfSpikes()
 
 	Make/FREE/D wv = {0, 0.5, 1.5, -1, NaN}
