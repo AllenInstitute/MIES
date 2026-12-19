@@ -3,11 +3,12 @@
 #pragma rtFunctionErrors = 1
 #pragma ModuleName       = HistoricAnalysisBrowser
 
-static StrConstant PXP_FILENAME  = "input:AB_LoadSweepsFromIgorData.pxp"
-static StrConstant PXP2_FILENAME = "input:AB_SweepsFromMultipleDevices.pxp"
-static StrConstant PXP3_FILENAME = "input:SourceOfDependentStimset.pxp"
-static StrConstant NWB1_FILENAME = "input:AB_SweepsFromMultipleDevices-compressed-V1.nwb"
-static StrConstant NWB2_FILENAME = "input:AB_SweepsFromMultipleDevices-compressed-V2.nwb"
+static StrConstant PXP_FILENAME         = "input:AB_LoadSweepsFromIgorData.pxp"
+static StrConstant PXP2_FILENAME        = "input:AB_SweepsFromMultipleDevices.pxp"
+static StrConstant PXP3_FILENAME        = "input:SourceOfDependentStimset.pxp"
+static StrConstant NWB1_FILENAME        = "input:AB_SweepsFromMultipleDevices-compressed-V1.nwb"
+static StrConstant NWB2_FILENAME        = "input:AB_SweepsFromMultipleDevices-compressed-V2.nwb"
+static StrConstant CHANNELINFO_FILENAME = "input:10-ShortSweeps.nwb"
 
 static StrConstant TARGETSB_FILENAME1 = "input:Pvalb-IRES-Cre;Ai14-646904.13.03.02.pxp"
 static StrConstant TARGETSB_FILENAME2 = "input:nwb2_H17.03.016.11.09.01.nwb"
@@ -149,6 +150,36 @@ static Function TestGetChannelInfo()
 
 	Make/FREE/T channelInfoRef = {{"0"}, {"root:MIES:Analysis:workFolder:AB_LoadSweepsFromIgorData:Dev1:sweep:X_0:AD_0"}, {"0"}}
 	CHECK_EQUAL_TEXTWAVES(channelInfo, channelInfoRef, mode = WAVE_DATA)
+End
+
+static Function TestGetChannelInfoOfExperiment()
+
+	string abWin, sweepBrowsers, win
+	variable sweepCol, ADCCol
+
+	Make/FREE/T files = {PXP_FILENAME, CHANNELINFO_FILENAME}
+	DownloadFilesIfRequired(files)
+	[abWin, sweepBrowsers] = OpenAnalysisBrowser(files, loadSweeps = 1, multipleSweepBrowser = 0)
+
+	CHECK_EQUAL_VAR(ItemsInList(sweepBrowsers), 1)
+	win = StringFromList(0, sweepBrowsers)
+
+	// give the sweep of the first experiment another ADC, so that it differs from the second experiment
+	WAVE/T sweepMap = MIES_SB#SB_GetSweepBrowserMapFromGraph(win)
+	CHECK_EQUAL_STR(sweepMap[0][%FileName], GetFile(PXP_FILENAME))
+	WAVE numericalValues = GetAnalysLBNumericalValues(sweepMap[0][%DataFolder], sweepMap[0][%Device])
+	sweepCol                     = GetSweepColumn(numericalValues)
+	ADCCol                       = FindDimLabel(numericalValues, COLS, "ADC")
+	numericalValues[][ADCCol][0] = (numericalValues[p][sweepCol][0] == 0 && IsFinite(numericalValues[p][ADCCol][0])) ? 5 : numericalValues[p][ADCCol][0]
+
+	WAVE/T channelInfo = MIES_SB#SB_GetChannelInfoFromGraph(win, "AD", experiment = GetFile(CHANNELINFO_FILENAME))
+	CHECK_EQUAL_VAR(DimSize(channelInfo, ROWS), 10)
+	Make/FREE/T/N=10 zeros, channels, headstages
+	zeros      = "0"
+	channels   = channelInfo[p][%channel]
+	headstages = channelInfo[p][%headstage]
+	CHECK_EQUAL_TEXTWAVES(channels, zeros, mode = WAVE_DATA)
+	CHECK_EQUAL_TEXTWAVES(headstages, zeros, mode = WAVE_DATA)
 End
 
 static Function TestLabnotebookFallbackPathsInSweepDisplay()
