@@ -518,7 +518,7 @@ static Function PA_GetPulseLength(WAVE pulseInfos, variable pulseIndex, variable
 	endif
 
 	// we ignore the pulse lengths for the last one if we can
-	lastPulseForMin = min(0, DimSize(pulseInfos, ROWS) - 2)
+	lastPulseForMin = numPulses - 2
 	Duplicate/FREE/RMD=[0, lastPulseForMin][FindDimLabel(pulseInfos, COLS, "Length")] pulseInfos, pulseLengths
 
 	minimum = WaveMin(pulseLengths)
