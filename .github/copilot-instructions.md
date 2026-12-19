@@ -209,6 +209,10 @@ something meaningless, on a different branch's code.
 - `tools/check-code.sh` flags literal decimal multipliers like `* 100` or `/ 1000`, also in test
   data. Use the `ONE_TO_*` constants of `MIES_ConversionConstants.ipf` for unit conversions, and
   other factors like `50` for test data.
+- A running Igor Pro keeps the XOPs in `XOPs-64bit` locked. Switching to a branch with a different
+  XOP version then fails partially and leaves the old XOP in the working tree, and a following
+  rebase aborts after stashing the local changes. Close Igor Pro before switching between branches
+  with different XOPs.
 
 ## Build and Test
 
