@@ -376,3 +376,26 @@ Function CompactificationWorks()
 	// but now
 	CheckCacheWaves(1)
 End
+
+static Function WaveScalingCRCIncludesAllDimensions()
+
+	Make/FREE/D/N=(2, 2) wv1, wv2
+	SetScale/P y, 0, 2, wv2
+
+	CHECK_NEQ_VAR(MIES_CA#CA_WaveScalingCRC(0, wv1), MIES_CA#CA_WaveScalingCRC(0, wv2))
+	CHECK_EQUAL_VAR(MIES_CA#CA_WaveScalingCRC(0, wv1, dimension = ROWS), MIES_CA#CA_WaveScalingCRC(0, wv2, dimension = ROWS))
+End
+
+static Function WaveCRCsUsesGivenDimension()
+
+	string crcs1, crcs2
+
+	Make/FREE/D/N=(2, 2) wv1, wv2
+	SetScale/P y, 0, 2, wv2
+	Make/FREE/WAVE waveRefs1 = {wv1}
+	Make/FREE/WAVE waveRefs2 = {wv2}
+
+	crcs1 = MIES_CA#CA_WaveCRCs(waveRefs1, includeWaveScalingAndUnits = 1, dims = COLS)
+	crcs2 = MIES_CA#CA_WaveCRCs(waveRefs2, includeWaveScalingAndUnits = 1, dims = COLS)
+	CHECK_NEQ_STR(crcs1, crcs2)
+End
