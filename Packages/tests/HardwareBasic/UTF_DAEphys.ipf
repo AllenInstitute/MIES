@@ -1332,3 +1332,13 @@ static Function DisablesADControlsOfHeadstagesDuringDAQ_REENTRY([string str])
 	ctrl = GetPanelControl(2, CHANNEL_TYPE_ADC, CHANNEL_CONTROL_GAIN)
 	CHECK_EQUAL_VAR(IsControlDisabled(str, ctrl), 0)
 End
+
+// UTF_TD_GENERATOR DataGenerators#DeviceNameGeneratorWithMCC
+static Function IVSConfigureMCCReportsNoErrors([string str])
+
+	MIES_ACD#ACD_EnsureMCCIsOpen()
+	ACD_CreateLockedDAEphys(str)
+	PGC_SetAndActivateControl(str, "popup_Settings_Amplifier", val = 1)
+
+	CHECK_EQUAL_VAR(IVS_ConfigureMCC(device = str), 0)
+End
