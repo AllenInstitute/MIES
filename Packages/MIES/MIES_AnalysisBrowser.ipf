@@ -2760,6 +2760,8 @@ static Function AB_AddExperimentEntries(string win, WAVE/T entries, WAVE/Z/T tag
 			NewPath/O/Q/Z $symbPath, entry
 			if(GetCheckBoxState(win, "check_load_pxp"))
 				WAVE/Z/T pxps = GetAllFilesRecursivelyFromPath(symbPath, regex = "(?i)\.(pxp|uxp)$")
+			else
+				WAVE/ZZ/T pxps
 			endif
 			if(GetCheckBoxState(win, "check_load_nwb"))
 				WAVE/Z/T nwbs = GetAllFilesRecursivelyFromPath(symbPath, regex = "(?i)\.nwb$")
@@ -2768,6 +2770,8 @@ static Function AB_AddExperimentEntries(string win, WAVE/T entries, WAVE/Z/T tag
 					WAVE/Z/T nwbs_clean = GrepTextWave(nwbs, "(?i)_spikes\.nwb$", invert = 1)
 					WAVE/Z/T nwbs       = nwbs_clean
 				endif
+			else
+				WAVE/ZZ/T nwbs
 			endif
 			KillPath/Z $symbPath
 
@@ -2778,7 +2782,7 @@ static Function AB_AddExperimentEntries(string win, WAVE/T entries, WAVE/Z/T tag
 			elseif(WaveExists(nwbs))
 				WAVE/T fileList = nwbs
 			else
-				break
+				continue
 			endif
 
 			Sort fileList, fileList
