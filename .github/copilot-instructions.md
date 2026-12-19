@@ -60,6 +60,9 @@ For files used in automated testing, also include:
 - Global constants must be defined in MIES_Constants.ipf
 - Global structures must be defined in MIES_Structures.ipf
 - Functions that are called from the same procedure file only must be static.
+- Extend an existing utility function, with tests for the new behaviour, instead of adding a
+  module-local helper for the same task, e.g. the `regExp` option of `RemoveTextWaveEntry1D()`
+  instead of an own regular expression removal in the overlay sweeps code
 
 ### Structure Patterns
 
