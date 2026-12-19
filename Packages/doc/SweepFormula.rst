@@ -519,7 +519,9 @@ Use `derivative` to differentiate along rows for 1- and 2-dimensional data.
 
    derivative(array data)
 
-Central differences are used. The same amount of points as the input is returned.
+Central differences are used. The same amount of points as the input is returned
+with the x scaling of the input. The data unit is the data unit of the input divided
+by its x unit, e.g. `mV/ms`.
 The input data must have at least one point.
 The operation ignores NaN in the data.
 The operation accepts multiple data waves for the data argument.
@@ -535,7 +537,8 @@ The returned data type is `SF_DATATYPE_DERIVATIVE`.
 integrate
 """""""""
 
-Use `integrate` to apply trapezoidal integration along rows. The operation returns the same number of points as the input wave(s).
+Use `integrate` to apply trapezoidal integration along rows. The operation returns the same number of points as the input wave(s)
+with the x scaling of the input. The data unit is the data unit of the input times its x unit, e.g. `mV*ms`.
 
 .. code-block:: bash
 
@@ -566,15 +569,19 @@ four arguments:
    butterworth(array data, variable lowPassCutoffInHz, variable highPassCutoffInHz, variable order)
 
 The first parameter `data` is intended to be used with the `data()` operation but
-can be an arbitrary numeric array. The parameters lowPassCutoffInHz and
-highPassCutoffInHz must be given in Hz. The maximum value for `order` is 100.
+can be an arbitrary numeric array with an x scaling in `ms` or `s`, see `setscale`.
+The operation uses the sampling frequency of the data from its x scaling.
+The parameters lowPassCutoffInHz and highPassCutoffInHz must be given in Hz and
+must be below the Nyquist frequency, half the sampling frequency of the data.
+The maximum value for `order` is 100.
 The operation accepts multiple data waves for the data argument.
 For this case the operation is applied on each input data wave independently and returns the same number of data waves.
 The returned data type is `SF_DATATYPE_BUTTERWORTH`.
 
 .. code-block:: bash
 
-   butterworth([0,1,0,1,0,1,0,1], 90E3, 100E3, 2) == [0, 0.863871, 0.235196, 0.692709, 0.359758, 0.60206, 0.425727, 0.554052]
+   // data sampled at 200 kHz
+   butterworth(setscale([0,1,0,1,0,1,0,1], x, 0, 0.005, ms), 90E3, 99E3, 2) == [0, 0.875411, 0.217051, 0.715413, 0.332821, 0.633857, 0.387981, 0.598995]
 
 xvalues and time
 """"""""""""""""
