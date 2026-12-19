@@ -732,7 +732,8 @@ Function/WAVE MergeTwoWaves(WAVE wv1, WAVE wv2)
 	ASSERT(IsFloatingPointWave(wv1), "Expected floating point wave")
 	ASSERT(GetWaveDimensionality(wv1) == ROWS, "Expected 1D wave")
 
-	Make/FREE/Y=(WaveType(wv1)) result = NaN
+	Duplicate/FREE wv1, result
+	FastOp result = (NaN)
 
 	numEntries = DimSize(wv1, ROWS)
 	for(i = 0; i < numEntries; i += 1)
