@@ -206,6 +206,9 @@ something meaningless, on a different branch's code.
 - `tools/check-code.sh` searches with `git grep`, which skips untracked files. A new file then
   passes the local run but fails the pre-push hook or CI; stage new files (`git add` or
   `git add -N`) before running it.
+- `tools/check-code.sh` flags literal decimal multipliers like `* 100` or `/ 1000`, also in test
+  data. Use the `ONE_TO_*` constants of `MIES_ConversionConstants.ipf` for unit conversions, and
+  other factors like `50` for test data.
 
 ## Build and Test
 
