@@ -175,7 +175,8 @@ static Function SBE_AddMissingADTraceInfo(WAVE/T traceData)
 	SortColumns/A/DIML/KNDX={2, 3, 4, 5} sortWaves=traceData
 End
 
-static Function/WAVE SBE_GetPulseStartTimesForSel()
+/// @brief Return the pulse infos of the AD channel selected in the export panel, see PA_GetPulseInfos()
+static Function/WAVE SBE_GetPulseInfosForSel()
 
 	string graph, traceName
 	variable region, idx, ADC
@@ -187,7 +188,7 @@ static Function/WAVE SBE_GetPulseStartTimesForSel()
 
 	ADC = str2num(GetPopupMenuString(SBE_EXPORT_PANEL, "popup_sweep_export_pulse_AD"))
 
-	WAVE/Z/T traceData = GetGraphUserData(graph)
+	WAVE/Z/T traceData = GetTraceInfos(graph)
 	if(!WaveExists(traceData))
 		return $""
 	endif
@@ -207,13 +208,7 @@ static Function/WAVE SBE_GetPulseStartTimesForSel()
 
 	WAVE/Z pulseInfos = PA_GetPulseInfos(traceData, idx, region, "AD")
 
-	if(!WaveExists(pulseInfos))
-		return $""
-	endif
-
-	Duplicate/FREE/RMD=[][FindDimLabel(pulseInfos, ROWS, "PulseStart")] pulseInfos, pulseStartTimes
-
-	return pulseStartTimes
+	return pulseInfos
 End
 
 /// @brief Display the export panel
@@ -310,15 +305,15 @@ static Function SBE_ExportSweepBrowser(STRUCT SBE_ExportSettings &sett)
 	analysisPrefix = GetAnalysisFolderAS()
 
 	if(sett.usePulses)
-		WAVE/Z pulseStartTimes = SBE_GetPulseStartTimesForSel()
-		if(!WaveExists(pulseStartTimes))
+		WAVE/Z pulseInfos = SBE_GetPulseInfosForSel()
+		if(!WaveExists(pulseInfos))
 			printf "Could not find any pulse starting times for ADC %d\r", sett.ADC
 			ControlWindowToFront()
 			return NaN
 		endif
-		ASSERT(sett.numPulses < DimSize(pulseStartTimes, ROWS), "Invalid number of pulses")
-		beginX     = pulseStartTimes[0] + sett.preFirstPulse
-		endX       = pulseStartTimes[sett.numPulses] + sett.postLastPulse
+		ASSERT(sett.numPulses >= 1 && sett.numPulses <= DimSize(pulseInfos, ROWS), "Invalid number of pulses")
+		beginX     = pulseInfos[0][%PulseStart] + sett.preFirstPulse
+		endX       = pulseInfos[sett.numPulses - 1][%PulseEnd] + sett.postLastPulse
 		clipXRange = 1
 	elseif(sett.useCursorRange)
 		xcsrA          = xcsr(A, sett.sourceGraph)
@@ -662,13 +657,13 @@ Function SBE_PopMenuProc_PulsesADTrace(STRUCT WMPopupAction &pa) : PopupMenuCont
 
 	switch(pa.eventCode)
 		case 2: // mouse up
-			WAVE/Z pulseStartTimes = SBE_GetPulseStartTimesForSel()
+			WAVE/Z pulseInfos = SBE_GetPulseInfosForSel()
 
-			if(!WaveExists(pulseStartTimes))
+			if(!WaveExists(pulseInfos))
 				break
 			endif
 
-			numPulses = DimSize(pulseStartTimes, ROWS)
+			numPulses = DimSize(pulseInfos, ROWS)
 			SetVariable setvar_sweep_export_num_pulses, win=$pa.win, limits={1, numPulses, 1}
 
 			break

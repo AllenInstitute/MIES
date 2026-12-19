@@ -4,6 +4,7 @@
 #pragma ModuleName       = SweepBrowserTests
 
 static StrConstant RESTORE_DATA_FILENAME = "input:AB_SweepsFromMultipleDevices.pxp"
+static StrConstant PULSES_FILENAME       = "input:nwb2_H17.03.016.11.09.01.nwb"
 
 /// UTF_TD_GENERATOR HistoricDataHelpers#GetHistoricDataFilesWithTTLData
 static Function TestTTLDisplayWithNoEpochInfo([string str])
@@ -139,6 +140,45 @@ static Function AddingSweepWithArtefactRemoval()
 	CHECK_EQUAL_VAR(DimSize(uniqueSweepNumbers, ROWS), 2)
 
 	KillWindow $sweepBrowser
+	KillWindow $abWin
+End
+
+static Function ExportPanelGathersPulses()
+
+	string abWin, sweepBrowsers, win
+	string panel = "ExportSettingsPanel"
+	variable numPulses, minVal, maxVal, incVal
+
+	Make/FREE/T files = {PULSES_FILENAME}
+	DownloadFilesIfRequired(files)
+	[abWin, sweepBrowsers] = OpenAnalysisBrowser(files, loadSweeps = 1)
+	win                    = StringFromList(0, sweepBrowsers)
+
+	// sweep with a pulse train
+	PGC_SetAndActivateControl(BSP_GetPanel(win), "check_BrowserSettings_OVS", val = CHECKBOX_SELECTED)
+	OVS_ChangeSweepSelectionState(win, CHECKBOX_SELECTED, sweeps = {27}, invertOthers = 1)
+
+	WAVE/T graphUserData = GetGraphUserData(win)
+	Duplicate/FREE/T graphUserData, graphUserDataRef
+
+	SBE_ShowExportPanel(win)
+	PGC_SetAndActivateControl(panel, "checkbox_sweep_export_pulse_set", val = CHECKBOX_SELECTED)
+
+	WAVE/Z pulseInfos = MIES_SBE#SBE_GetPulseInfosForSel()
+	CHECK_WAVE(pulseInfos, NUMERIC_WAVE)
+	numPulses = DimSize(pulseInfos, ROWS)
+	CHECK_GT_VAR(numPulses, 1)
+	CHECK_LT_VAR(pulseInfos[0][%PulseStart], pulseInfos[1][%PulseStart])
+
+	ExtractLimits(panel, "setvar_sweep_export_num_pulses", minVal, maxVal, incVal)
+	CHECK_EQUAL_VAR(minVal, 1)
+	CHECK_EQUAL_VAR(maxVal, numPulses)
+
+	// the trace user data of the graph is unchanged
+	CHECK_EQUAL_WAVES(graphUserData, graphUserDataRef)
+
+	KillWindow $panel
+	KillWindow $win
 	KillWindow $abWin
 End
 
