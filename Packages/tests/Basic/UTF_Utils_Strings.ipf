@@ -7,7 +7,6 @@
 // SearchStringBase
 // CountSubstrings
 // GetDecimalMultiplierValue
-// ReplaceRegexInString
 // NumBytesInUTF8Character
 // UTF8CharactersInString
 // UTF8CharacterAtPosition
@@ -248,6 +247,28 @@ Function TestSearchWordInString()
 	CHECK_EQUAL_STR(suffix, "?efgh")
 End
 
+static Function SearchWordInStringFindsFirstOccurrence()
+
+	variable ret
+	string prefix, suffix
+
+	ret = SearchWordInString("a b a", "a", prefix = prefix, suffix = suffix)
+	CHECK_EQUAL_VAR(ret, 1)
+	CHECK_EMPTY_STR(prefix)
+	CHECK_EQUAL_STR(suffix, " b a")
+End
+
+static Function SearchWordInStringKeepsLineFeeds()
+
+	variable ret
+	string prefix, suffix
+
+	ret = SearchWordInString("1\ncd\n2", "cd", prefix = prefix, suffix = suffix)
+	CHECK_EQUAL_VAR(ret, 1)
+	CHECK_EQUAL_STR(prefix, "1\n")
+	CHECK_EQUAL_STR(suffix, "\n2")
+End
+
 /// @}
 
 /// ParseUnit
@@ -351,6 +372,51 @@ Function ReplacesWithEmptyString()
 
 	string expected = "b"
 	string actual   = ReplaceWordInString("a ", "a b", "")
+	CHECK_EQUAL_STR(actual, expected)
+End
+
+static Function ReplacesWithReplacementContainingTheWord()
+
+	string expected = "a c b a c"
+	string actual   = ReplaceWordInString("a", "a b a", "a c")
+	CHECK_EQUAL_STR(actual, expected)
+End
+
+static Function ReplacesWordDifferingInCaseOnly()
+
+	string expected = "1 ABC 2"
+	string actual   = ReplaceWordInString("abc", "1 abc 2", "ABC")
+	CHECK_EQUAL_STR(actual, expected)
+End
+/// @}
+
+/// ReplaceRegexInString
+/// @{
+static Function RRIS_ReplacesAllMatches()
+
+	string expected = "1_2_3"
+	string actual   = ReplaceRegexInString("ab", "1ab2ab3", "_")
+	CHECK_EQUAL_STR(actual, expected)
+End
+
+static Function RRIS_DoesNotSearchTheReplacement()
+
+	string expected = "1abab2"
+	string actual   = ReplaceRegexInString("ab", "1ab2", "abab")
+	CHECK_EQUAL_STR(actual, expected)
+End
+
+static Function RRIS_ReplacesLongestMatches()
+
+	string expected = "1_2_3"
+	string actual   = ReplaceRegexInString("a+b", "1ab2aab3", "_")
+	CHECK_EQUAL_STR(actual, expected)
+End
+
+static Function RRIS_KeepsLineFeeds()
+
+	string expected = "1\nb\n2 b"
+	string actual   = ReplaceRegexInString("\\ba\\b", "1\na\n2 a", "b")
 	CHECK_EQUAL_STR(actual, expected)
 End
 /// @}

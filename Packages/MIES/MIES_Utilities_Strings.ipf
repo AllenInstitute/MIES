@@ -181,8 +181,8 @@ End
 ///
 /// @param[in]  str    input text in which word should be searched
 /// @param[in]  word   searchpattern (non-regex-sensitive)
-/// @param[out] prefix (optional) string preceding word. ("" for unmatched pattern)
-/// @param[out] suffix (optional) string succeeding word.
+/// @param[out] prefix (optional) string preceding the first occurrence of word. ("" for unmatched pattern)
+/// @param[out] suffix (optional) string succeeding the first occurrence of word.
 ///
 /// example of the usage of SearchStringBase (basically the same as WM GrepString())
 /// \rst
@@ -225,7 +225,7 @@ static Function [variable ret, string prefix, string suffix] SearchRegexInString
 
 	ASSERT(IsValidRegexp(regex), "Empty regex")
 
-	WAVE/Z/T wv = SearchStringBase(str, "(.*)" + regex + "(.*)")
+	WAVE/Z/T wv = SearchStringBase(str, "([\\s\\S]*?)" + regex + "([\\s\\S]*)")
 
 	if(!WaveExists(wv))
 		return [0, "", ""]
@@ -340,10 +340,6 @@ Function/S ReplaceWordInString(string word, string str, string replacement)
 
 	ASSERT(!IsEmpty(word), "Empty word")
 
-	if(!cmpstr(word, replacement, 0))
-		return str
-	endif
-
 	return ReplaceRegexInString("\\b\\Q" + word + "\\E\\b", str, replacement)
 End
 
@@ -351,21 +347,21 @@ End
 Function/S ReplaceRegexInString(string regex, string str, string replacement)
 
 	variable ret
-	string result, prefix, suffix
-
-	result = str
+	string prefix, suffix
+	string result = ""
 
 	for(;;)
-		[ret, prefix, suffix] = SearchRegexInString(result, regex)
+		[ret, prefix, suffix] = SearchRegexInString(str, regex)
 
 		if(!ret)
 			break
 		endif
 
-		result = prefix + replacement + suffix
+		result += prefix + replacement
+		str     = suffix
 	endfor
 
-	return result
+	return result + str
 End
 
 /// @brief Normalize the line endings in the given string to either classic Mac OS/Igor Pro EOLs (`\r`)
