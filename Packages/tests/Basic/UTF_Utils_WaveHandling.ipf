@@ -1555,6 +1555,36 @@ End
 
 /// @}
 
+/// SetDimensionLabels
+/// @{
+
+static Function SDL_SetsLabelsFromStartPos()
+
+	string str
+
+	Make/FREE/N=3 wv
+
+	SetDimensionLabels(wv, "a;b", ROWS, startPos = 1)
+	str = GetDimLabel(wv, ROWS, 0)
+	CHECK_EMPTY_STR(str)
+	CHECK_EQUAL_STR(GetDimLabel(wv, ROWS, 1), "a")
+	CHECK_EQUAL_STR(GetDimLabel(wv, ROWS, 2), "b")
+End
+
+static Function SDL_AssertsOnTooManyLabelsForStartPos()
+
+	Make/FREE/N=3 wv
+
+	try
+		SetDimensionLabels(wv, "a;b;c", ROWS, startPos = 2)
+		FAIL()
+	catch
+		CHECK_NO_RTE()
+	endtry
+End
+
+/// @}
+
 /// SetDimensionLabelsFromWaveContents
 /// @{
 
