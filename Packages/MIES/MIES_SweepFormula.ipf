@@ -1546,15 +1546,16 @@ static Function SF_FormulaPlotter(string graph, string formula, [variable dmMode
 
 		[pg] = SF_ResetPlotterGraphStruct(graph)
 
+		lineGraphFormula = 0
 		do
 
 			SplitString/E=SF_SWEEPFORMULA_WITH_REGEXP formulasRemain, yAndXFormula, moreFormulas
 			if(!V_flag)
 				break
 			endif
-			line             = lineVars + lineGraph + lineGraphFormula
-			lineGraphFormula = SF_GetLineNumberOfRemainingCode(formulasRemain, moreFormulas)
-			formulasRemain   = moreFormulas
+			line              = lineVars + lineGraph + lineGraphFormula
+			lineGraphFormula += SF_GetLineNumberOfRemainingCode(formulasRemain, moreFormulas)
+			formulasRemain    = moreFormulas
 
 			[xFormula, yFormula, xFormulaOffset] = SF_SplitGraphsToFormula(yAndXFormula)
 			SFH_ASSERT(!IsEmpty(yFormula), "Could not determine y [vs x] formula pair.")
@@ -2259,14 +2260,15 @@ static Function SF_CheckInputCode(string code, string graph)
 		sprintf jsonPath, "/graph_%d", i
 		JSON_AddObjects(jsonID, jsonPath)
 
+		lineGraphFormula = 0
 		do
 			SplitString/E=SF_SWEEPFORMULA_WITH_REGEXP formulasRemain, yAndXFormula, moreFormulas
 			if(!V_flag)
 				break
 			endif
-			line             = lineVars + str2num(graphCode[i][%LINE]) + lineGraphFormula
-			lineGraphFormula = SF_GetLineNumberOfRemainingCode(formulasRemain, moreFormulas)
-			formulasRemain   = moreFormulas
+			line              = lineVars + str2num(graphCode[i][%LINE]) + lineGraphFormula
+			lineGraphFormula += SF_GetLineNumberOfRemainingCode(formulasRemain, moreFormulas)
+			formulasRemain    = moreFormulas
 
 			[xFormula, yFormula, xFormulaOffset] = SF_SplitGraphsToFormula(yAndXFormula)
 			SFH_ASSERT(!IsEmpty(yFormula), "Could not determine y [vs x] formula pair.")
