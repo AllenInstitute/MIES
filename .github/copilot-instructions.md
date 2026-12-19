@@ -267,6 +267,10 @@ Test categories:
 - Check for an empty string with `CHECK_EMPTY_STR(str)` instead of `CHECK_EQUAL_STR(str, "")`.
   `CHECK_EMPTY_STR` takes the string by reference, so the result of a function call goes into a
   local string variable first
+- Tests must only rely on documented behaviour of XOPs. E.g. detecting leaked JSON documents via
+  the IDs between two newly created documents assumes increasing, never reused IDs, which the JSON
+  XOP does not document and a future version could change. If a fix like a JSON leak can't be
+  tested with documented behaviour, test only its observable effect or add no test
 - Run a single test case via `RunWithOpts(testcase="TestName", testsuite="UTF_SomeFile.ipf")`
   (MIES's own wrapper, in `Packages/tests/UTF_HelperFunctions.ipf`, around IgorTest's `RunTest`) --
   never call the (`static`, module-scoped) test function directly. A direct call bypasses the
