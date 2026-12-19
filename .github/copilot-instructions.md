@@ -295,6 +295,9 @@ Test categories:
 - Write the settings of `ACD_InitDAQSettingsFromString()` either as one string literal or with one
   part per line and line continuation (`+ \`), not as several literals joined with ` + ` on a
   single line
+- A new test procedure file must be included in the `UTF_*_Includes.ipf` of its test category and
+  added to the test suite list of its category in `GetDefaultTestSuitesForExperiment()`
+  (`Packages/tests/UTF_HelperFunctions.ipf`), otherwise CI doesn't run it
 - Run a single test case via `RunWithOpts(testcase="TestName", testsuite="UTF_SomeFile.ipf")`
   (MIES's own wrapper, in `Packages/tests/UTF_HelperFunctions.ipf`, around IgorTest's `RunTest`) --
   never call the (`static`, module-scoped) test function directly. A direct call bypasses the
