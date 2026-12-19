@@ -319,6 +319,12 @@ tools/build-documentation.sh
 tools/create-installer.sh unelevated
 ```
 
+## Commits
+
+- Refactorings or additions which a fix or its test needs, e.g. a new optional parameter, go into
+  their own preceding commit with "No functional change." in the message, followed by the commit
+  with the fix
+
 ## CI/CD Workflows
 
 The repository uses GitHub Actions with these main workflows:
