@@ -1558,6 +1558,47 @@ static Function MouseSelectionPSX()
 	CheckPSXEventField({psxEvent_1}, {"Fit manual QC call", "Event manual QC call"}, {0, 1}, PSX_UNDET)
 End
 
+static Function StatsHasSweepOfChannelsWithFewerSweeps()
+
+	string browser, code, win, psxGraph, psxStatsGraph, comboKey, trace
+
+	Make/FREE/T/N=3 combos
+	sprintf comboKey, "Range[50, 150], Sweep [0], Channel [AD6], Device [ITC16_Dev_0], Experiment [%s]", GetExperimentName()
+	combos[0] = comboKey
+	sprintf comboKey, "Range[50, 150], Sweep [2], Channel [AD6], Device [ITC16_Dev_0], Experiment [%s]", GetExperimentName()
+	combos[1] = comboKey
+	sprintf comboKey, "Range[50, 150], Sweep [0], Channel [AD7], Device [ITC16_Dev_0], Experiment [%s]", GetExperimentName()
+	combos[2] = comboKey
+	WAVE overrideResults = MIES_PSX#PSX_CreateOverrideResults(4, combos)
+
+	overrideResults[][][%$"Fit Result"]      = 1
+	overrideResults[][][%$"KernelAmpSignQC"] = 1
+
+	browser = SetupDatabrowserWithSomeData()
+
+	// AD7 has fewer sweeps than AD6
+	code  = "psx(myId, psxKernel(select(selrange([50, 150]), selchannels(AD6), selsweeps([0, 2]), selvis(all))), 0.3, psxSweepBPFilter(100, 0))"
+	code += "\r with \r"
+	code += "psx(myId, psxKernel(select(selrange([50, 150]), selchannels(AD7), selsweeps([0]), selvis(all))), 0.3, psxSweepBPFilter(100, 0))"
+	code += "\r and \r"
+	code += "psxStats(myId, [select(selrange([50, 150]), selchannels(AD6), selsweeps([0, 2]), selvis(all)), select(selrange([50, 150]), selchannels(AD7), selsweeps([0]), selvis(all))], peak, all, nothing)"
+
+	win = ExecuteSweepFormulaCode(browser, code)
+
+	psxGraph      = MIES_PSX#PSX_GetPSXGraph(win)
+	psxStatsGraph = MIES_PSX#PSX_GetPSXStatsGraph(psxGraph)
+	REQUIRE(WindowExists(psxStatsGraph))
+
+	WAVE/T traces = ListToTextWave(TraceNameList(psxStatsGraph, ";", 1), ";")
+	CHECK_GT_VAR(DimSize(traces, ROWS), 0)
+
+	for(trace : traces)
+		WAVE yWave = TraceNameToWaveRef(psxStatsGraph, trace)
+		INFO("trace %s", s0 = trace)
+		CHECK_EQUAL_VAR(IsValidSweepNumber(JWN_GetNumberFromWaveNote(yWave, SF_META_SWEEPNO)), 1)
+	endfor
+End
+
 static Function/S SetupDatabrowserWithSomeData()
 
 	string browser, device
