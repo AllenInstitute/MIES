@@ -506,7 +506,7 @@ threadsafe Function/S num2strHighPrec(variable val, [variable precision, variabl
 
 	sprintf str, "%.*f", precision, val
 
-	if(!shorten)
+	if(!shorten || precision == 0)
 		return str
 	endif
 
