@@ -1353,17 +1353,24 @@ static Function AD_SelectResult(string win)
 	string bspPanel, list
 	variable numEntries, i
 
-	if(!BSP_HasBoundDevice(win))
+	if(!BSP_HasBoundDevice(win) || !BSP_IsActive(win, MIES_BSP_DS))
 		return NaN
 	endif
 
 	bspPanel = BSP_GetPanel(win)
 
+	if(!OVS_IsActive(win))
+		// reenable OVS which was disabled via BSP_DisableOVSDuringDashboardForSweepSelection
+		PGC_SetAndActivateControl(bspPanel, "check_BrowserSettings_OVS", val = CHECKBOX_SELECTED)
+		DisableControl(bspPanel, "check_BrowserSettings_OVS")
+	endif
+
 	DFREF dfr = BSP_GetFolder(win, MIES_BSP_PANEL_FOLDER)
 
 	WAVE selWave = GetAnaFuncDashboardselWave(dfr)
 
-	Duplicate/FREE/RMD=[*][0] selWave, selection
+	Duplicate/FREE/RMD=[*][0][0] selWave, selection
+	Redimension/N=(-1) selection
 	Make/FREE/T/N=(DimSize(selection, ROWS)) sweepList
 
 	WAVE/T info = GetAnaFuncDashboardInfoWave(AD_GetDashboardFolder(win))

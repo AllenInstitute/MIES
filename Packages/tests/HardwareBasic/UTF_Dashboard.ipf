@@ -280,3 +280,31 @@ static Function DAB_Skipping_REENTRY([string str])
 
 	CHECK_EQUAL_TEXTWAVES(listWaveDup, refListWaveDup, mode = WAVE_DATA)
 End
+
+// UTF_TD_GENERATOR DataGenerators#DeviceNameGeneratorMD1
+Function DashboardForcePGCFail([string str])
+
+	string browser, bsPanel
+
+	ACD_CreateLockedDAEphys(str)
+
+	browser = DB_OpenDataBrowser()
+
+	bsPanel = BSP_GetPanel(browser)
+	CHECK(WindowExists(bsPanel))
+
+	DFREF  dfr  = AD_GetDashboardFolder(browser)
+	WAVE/T info = GetAnaFuncDashboardInfoWave(dfr)
+
+	PGC_SetAndActivateControl(bsPanel, "check_BrowserSettings_DS", val = CHECKBOX_SELECTED)
+
+	KillWindow $browser
+
+	// we now have the dashboard waves present and resized to zero entries
+	CHECK_EQUAL_VAR(DimSize(info, ROWS), 0)
+
+	browser = DB_OpenDataBrowser()
+
+	PGC_SetAndActivateControl(bsPanel, "check_BrowserSettings_DB_Passed", val = CHECKBOX_SELECTED, mode = PGC_MODE_FORCE_ON_DISABLED)
+	CHECK_NO_RTE()
+End
