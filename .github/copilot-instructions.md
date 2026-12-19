@@ -102,6 +102,15 @@ End
   `0`/`NaN` for success/error, all return paths must return one of the defined values and the values
   are documented with `@returns`
 
+### Analysis Function Versions
+
+- Raise the version constant of an analysis function (e.g. `PSQ_DA_SCALE_VERSION` in
+  `MIES_Constants.ipf`) in the same PR when a change alters its behaviour or results, as the
+  version stored in the labnotebook tells which behaviour produced the data. Changes without effect
+  on the results, like documentation or refactorings, don't raise it
+- If another PR raised the same version in the meantime, raise it again when rebasing, as both
+  changes alter the behaviour
+
 ### Constants
 
 - Constants must be `static` whenever not needed cross-file, and declared at the top of the
