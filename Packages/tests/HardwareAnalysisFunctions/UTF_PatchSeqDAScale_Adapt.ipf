@@ -13,6 +13,7 @@
 ///============= ==================== ============================ ============================== ========================= ====================== ================================== ============ ================== ================== ====================== ============================== ========== ============= =============== ================= ========================= ============================== =========================== ============================= ========================= =================== ============================= ==============================
 ///  PS_DS_AD1    -                    ✓                            ✓                              ✓                         ✓                      ✓                                  ✓            -                  -                  ✓                      ✓                              -          ✓             -               def               2                         def                            5                           3                             2                         def                 def                           0
 ///  PS_DS_AD1a   ✓                    ✓                            ✓                              ✓                         ✓                      ✓                                  ✓            -                  -                  ✓                      ✓                              [✓,-,✓]    ✓             [✓ ,-,-]        def               3                         def                            5                           3                             2                         def                 def                           0
+///  PS_DS_AD1b   ✓                    ✓                            ✓                              ✓                         ✓                      ✓                                  ✓            -                  -                  ✓                      ✓                              [✓,-,✓]    ✓             [✓ ,-,-]        def               3                         def                            5                           3                             2                         def                 def                           0
 ///  PS_DS_AD2    ✓                    ✓                            ✓                              ✓                         ✓                      ✓                                  ✓            -                  ✓                  ✓                      ✓                              ✓          ✓             -               def               1                         def                            25                          3                             2                         def                 def                           0
 ///  PS_DS_AD2a   ✓                    ✓                            ✓                              ✓                         ✓                      ✓                                  ✓            -                  ✓                  ✓                      ✓                              ✓          ✓             -               def               2                         def                            25                          3                             2                         def                 10                            0
 ///  PS_DS_AD2b   ✓                    ✓                            ✓                              ✓                         ✓                      ✓                                  ✓            [-,✓]              ✓                  ✓                      ✓                              ✓          ✓             -               def               2                         def                            25                          1.5                           2                         def                 10                            0
@@ -700,6 +701,81 @@ static Function PS_DS_AD1a_REENTRY_REENTRY_REENTRY_REENTRY([string str])
 
 	// "FailingAdaptiveSCIRange" equals two so we don't look further back
 	CHECK_EQUAL_WAVES(passingAdSweepsFailSet, {3, 5, 6, 8}, mode = WAVE_DATA)
+End
+
+static Function PS_DS_AD1b_preAcq(string device)
+
+	PS_DS_AD1a_preAcq(device)
+
+	AFH_AddAnalysisParameter("PSQ_DaScale_Adapt_DA_0", "FailingAdaptiveSCIRange", var = Inf)
+End
+
+/// Three failing sets, the second one with another autobias target voltage, so that the search of the third
+/// set has to step back over the unsuitable second set to find the passing sweeps of the first set
+///
+// UTF_TD_GENERATOR DataGenerators#DeviceNameGeneratorMD1
+static Function PS_DS_AD1b([string str])
+
+	[STRUCT ACD_DAQSettings s] = PS_GetDAQSettings(str)
+	ACD_AcquireData(s, str)
+
+	WAVE wv = PSQ_CreateOverrideResults(str, PSQ_TEST_HEADSTAGE, PSQ_DA_SCALE, opMode = PSQ_DS_ADAPT)
+
+	// async QC passes for first sweep and third sweep only
+	wv                      = 0
+	wv[][][%APFrequency]    = 17 + 0.1 * q
+	wv[][0, 2; 2][%AsyncQC] = 1
+	wv[][][%BaselineQC]     = 1
+End
+
+static Function CheckPassingAdaptiveSweepsFromFailingSets(string device, WAVE expected)
+
+	variable sweepNo
+
+	[WAVE/WAVE entries, sweepNo] = GetEntries_IGNORE(device)
+
+	CHECK_EQUAL_WAVES(entries[%setPass], {0}, mode = WAVE_DATA)
+	CHECK_EQUAL_WAVES(entries[%sweepPass], {1, 0, 1}, mode = WAVE_DATA)
+
+	WAVE/Z overrideResults = GetOverrideResults()
+	CHECK_WAVE(overrideResults, NUMERIC_WAVE)
+	WAVE/Z passingAdSweepsFailSet = JWN_GetNumericWaveFromWaveNote(overrideResults, "PassingAdaptiveSweepFromFailingSet")
+	CHECK_EQUAL_WAVES(passingAdSweepsFailSet, expected, mode = WAVE_DATA)
+End
+
+static Function PS_DS_AD1b_REENTRY([string str])
+
+	variable autobiasV
+
+	Make/FREE/D/N=0 empty
+	CheckPassingAdaptiveSweepsFromFailingSets(str, empty)
+
+	autobiasV = DAG_GetNumericalValue(str, "setvar_DataAcq_AutoBiasV")
+	PGC_SetAndActivateControl(str, "setvar_DataAcq_AutoBiasV", val = autobiasV + 10)
+
+	PGC_SetAndActivateControl(str, "DataAcquireButton")
+	RegisterReentryFunction("PatchSeqTestDAScaleAdapt#" + GetRTStackInfo(1))
+End
+
+static Function PS_DS_AD1b_REENTRY_REENTRY([string str])
+
+	variable autobiasV
+
+	// the first set used another autobias target voltage
+	Make/FREE/D/N=0 empty
+	CheckPassingAdaptiveSweepsFromFailingSets(str, empty)
+
+	autobiasV = DAG_GetNumericalValue(str, "setvar_DataAcq_AutoBiasV")
+	PGC_SetAndActivateControl(str, "setvar_DataAcq_AutoBiasV", val = autobiasV - 10)
+
+	PGC_SetAndActivateControl(str, "DataAcquireButton")
+	RegisterReentryFunction("PatchSeqTestDAScaleAdapt#" + GetRTStackInfo(1))
+End
+
+static Function PS_DS_AD1b_REENTRY_REENTRY_REENTRY([string str])
+
+	// the second set is skipped as it used another autobias target voltage
+	CheckPassingAdaptiveSweepsFromFailingSets(str, {0, 2})
 End
 
 static Function PS_DS_AD2_preAcq(string device)
