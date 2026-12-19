@@ -158,6 +158,7 @@ static Function TestOperationAPFrequency()
 		CHECK_WAVE(xValues, NUMERIC_WAVE)
 		CHECK_EQUAL_WAVES(xValues, output_Ref, mode = WAVE_DATA)
 	endfor
+	CHECK_EQUAL_STR(JWN_GetStringFromWaveNote(outputRef, SF_META_XAXISLABEL), "ms")
 
 	// works with instantaneous pair time, norminsweepsavg, count as x-axis
 	str = "apfrequency(setscale([10, 20, 30, 10, 20, 30, 40, 10, 20], x, 0, 5, ms), 3, 15, time, norminsweepsavg, count)"
@@ -168,6 +169,7 @@ static Function TestOperationAPFrequency()
 		CHECK_WAVE(xValues, NUMERIC_WAVE)
 		CHECK_EQUAL_WAVES(xValues, output_Ref, mode = WAVE_DATA)
 	endfor
+	CHECK_EQUAL_STR(JWN_GetStringFromWaveNote(outputRef, SF_META_XAXISLABEL), "peak number")
 End
 
 // UTF_TD_GENERATOR DataGenerators#InvalidStoreFormulas
