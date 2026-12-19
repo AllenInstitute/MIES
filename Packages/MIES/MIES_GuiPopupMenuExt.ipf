@@ -590,6 +590,10 @@ Function/WAVE PEXT_SplitToSubMenus(WAVE/Z/T menuList, [variable method])
 
 	numItems = DimSize(menuList, ROWS)
 
+	if(!numItems)
+		return $""
+	endif
+
 	// we have up to MAX_SUBMENUS submenues
 	// - more submenues with fewer entries are better than only a few ones with many entries
 	numPerSubEntry = ceil(numItems / MAX_SUBMENUS / 10) * 10 // NOLINT
@@ -598,7 +602,7 @@ Function/WAVE PEXT_SplitToSubMenus(WAVE/Z/T menuList, [variable method])
 
 	if(method == PEXT_SUBSPLIT_DEFAULT)
 		Sort/A menuList, menuList
-		subMenuCnt = trunc(DimSize(menuList, ROWS) / numPerSubEntry) + 1
+		subMenuCnt = ceil(numItems / numPerSubEntry)
 		subMenuCnt = (subMenuCnt > MAX_SUBMENUS) ? MAX_SUBMENUS : subMenuCnt
 
 		Make/FREE/T/N=(subMenuCnt) splitMenu
@@ -607,7 +611,7 @@ Function/WAVE PEXT_SplitToSubMenus(WAVE/Z/T menuList, [variable method])
 			beginItem = i * numPerSubEntry
 			endItem   = (i == (subMenuCnt - 1)) ? (DimSize(menuList, ROWS) - 1) : (beginItem + numPerSubEntry - 1)
 
-			for(j = beginitem; j < enditem; j++)
+			for(j = beginitem; j <= enditem; j++)
 				splitMenu[i] = AddListItem(menuList[j], splitMenu[i], ";", Inf)
 			endfor
 		endfor
