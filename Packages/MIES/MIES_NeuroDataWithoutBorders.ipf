@@ -598,9 +598,8 @@ End
 /// @return 0 on success, non-zero on failure
 Function NWB_ExportAllData(variable nwbVersion, [string device, string overrideFullFilePath, string overrideFileTemplate, variable writeStoredTestPulses, variable writeIgorHistory, variable compressionMode, variable keepFileOpen, variable overwrite, variable verbose])
 
-	string list, name, fileName
+	string list, name, fileName, stimsetList
 	variable locationID, sweep, createdNewNWBFile, argCheck
-	string stimsetList = ""
 
 	PerformSubsystemEntry()
 
@@ -726,6 +725,8 @@ Function NWB_ExportAllData(variable nwbVersion, [string device, string overrideF
 		WAVE/T s.textualKeys     = GetLBTextualKeys(device)
 
 		NWB_AddDeviceSpecificData(s, writeStoredTestPulses)
+
+		stimsetList = ""
 
 		DFREF  dfr            = GetDeviceDataPath(device)
 		WAVE/T sweepWaveNames = ListToTextWave(GetListOfObjects(dfr, DATA_SWEEP_REGEXP), ";")
