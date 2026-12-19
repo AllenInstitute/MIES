@@ -442,6 +442,26 @@ static Function SeSt_CheckParams2()
 	CHECK_EQUAL_STR(str, ref)
 End
 
+static Function SeSt_RecursiveUsesSeparators()
+
+	string str
+	string ref = "abcd?123_"
+
+	Make/WAVE/FREE/N=2 wref
+	wref[] = NewFreeWave(IGOR_TYPE_32BIT_FLOAT, 0)
+
+	SetStringInWaveNote(wref, "abcd", "123", recursive = 1, keySep = "?", listSep = "_")
+
+	str = note(wref)
+	CHECK_EQUAL_STR(str, ref)
+
+	str = note(wref[0])
+	CHECK_EQUAL_STR(str, ref)
+
+	str = note(wref[1])
+	CHECK_EQUAL_STR(str, ref)
+End
+
 Function SeSt_Works()
 
 	string str, ref
