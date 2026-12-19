@@ -306,7 +306,7 @@ Function [STRUCT RGBAColor result] ParseColorSpec(string str)
 	result.red   = str2num(str1)
 	result.green = str2num(str2)
 	result.blue  = str2num(str3)
-	result.alpha = (V_Flag == 4) ? str2num(str4) : 655356
+	result.alpha = (V_Flag == 4) ? str2num(str4) : 65535
 End
 
 /// @brief If the layout of an panel was changed, this function calls the

@@ -15,7 +15,6 @@
 // GetAllAxesWithOrientation
 // SortAxisList
 // GetPlotArea
-// ParseColorSpec
 // StoreCurrentPanelsResizeInfo
 // GetNotebookCRC
 // IsValidTraceLineStyle
@@ -80,6 +79,33 @@ Function FTWWorks()
 	expected = "00   01x   02xx \r10x  11xx  12xxx"
 
 	CHECK_EQUAL_STR(result, expected)
+End
+
+/// @}
+
+/// ParseColorSpec
+/// @{
+
+static Function ParseColorSpecWithAlpha()
+
+	STRUCT RGBAColor color
+
+	[color] = ParseColorSpec("(1, 2, 3, 4)")
+	CHECK_EQUAL_VAR(color.red, 1)
+	CHECK_EQUAL_VAR(color.green, 2)
+	CHECK_EQUAL_VAR(color.blue, 3)
+	CHECK_EQUAL_VAR(color.alpha, 4)
+End
+
+static Function ParseColorSpecWithoutAlphaIsOpaque()
+
+	STRUCT RGBAColor color
+
+	[color] = ParseColorSpec("(1, 2, 3)")
+	CHECK_EQUAL_VAR(color.red, 1)
+	CHECK_EQUAL_VAR(color.green, 2)
+	CHECK_EQUAL_VAR(color.blue, 3)
+	CHECK_EQUAL_VAR(color.alpha, 65535)
 End
 
 /// @}
