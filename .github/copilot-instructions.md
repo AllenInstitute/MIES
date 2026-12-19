@@ -90,6 +90,9 @@ End
   code paths that unconditionally abort -- the dedicated name makes "this always aborts" explicit
   at the call site
 - Use `DEBUGPRINT()` for debug output (only active when `DEBUGGING_ENABLED` is defined)
+- Messages printed from code which runs repeatedly, e.g. on every sweep plot update, are only
+  printed once per session via `AlreadyCalledOnce()` with a `CO_*` constant from
+  `MIES_Constants.ipf`, so that they don't flood the history
 
 ### Return Values
 
