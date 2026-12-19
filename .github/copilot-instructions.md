@@ -271,6 +271,9 @@ Test categories:
   the IDs between two newly created documents assumes increasing, never reused IDs, which the JSON
   XOP does not document and a future version could change. If a fix like a JSON leak can't be
   tested with documented behaviour, test only its observable effect or add no test
+- Write the settings of `ACD_InitDAQSettingsFromString()` either as one string literal or with one
+  part per line and line continuation (`+ \`), not as several literals joined with ` + ` on a
+  single line
 - Run a single test case via `RunWithOpts(testcase="TestName", testsuite="UTF_SomeFile.ipf")`
   (MIES's own wrapper, in `Packages/tests/UTF_HelperFunctions.ipf`, around IgorTest's `RunTest`) --
   never call the (`static`, module-scoped) test function directly. A direct call bypasses the
