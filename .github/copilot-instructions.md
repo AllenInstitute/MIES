@@ -264,6 +264,9 @@ Test categories:
   production code
 - Any new utility function that is created for a generic task in either MIES_Utilities*.ipf or MIES_MiesUtilities*.ipf must have its own test cases
 - Test cases may call static MIES functions by prefixing the ModuleName defined in the MIES procedure files when AUTOMATED_TESTING is defined
+- Check for an empty string with `CHECK_EMPTY_STR(str)` instead of `CHECK_EQUAL_STR(str, "")`.
+  `CHECK_EMPTY_STR` takes the string by reference, so the result of a function call goes into a
+  local string variable first
 - Run a single test case via `RunWithOpts(testcase="TestName", testsuite="UTF_SomeFile.ipf")`
   (MIES's own wrapper, in `Packages/tests/UTF_HelperFunctions.ipf`, around IgorTest's `RunTest`) --
   never call the (`static`, module-scoped) test function directly. A direct call bypasses the
