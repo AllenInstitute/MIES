@@ -272,11 +272,32 @@ static Function TestTargetSweepBrowser()
 
 	KillWindow/Z $sBrowser3
 	sbTitle = GetPopupMenuString(ANALYSIS_BROWSER_NAME, "popup_SweepBrowserSelect")
-	CHECK_EQUAL_STR(sbTitle, "New")
+	CHECK_EQUAL_STR(sbTitle, AB_NEW_SWEEPBROWSER)
 
 	KillWindow/Z $abWin
 	KillWindow/Z $sBrowser1
 	CHECK_NO_RTE()
+End
+
+static Function LoadSweepsKeepsExistingSweepBrowser()
+
+	string abWin, sweepBrowsers, sbWin
+
+	Make/FREE/T files = {TARGETSB_FILENAME2}
+	DownloadFilesIfRequired(files)
+	[abWin, sweepBrowsers] = OpenAnalysisBrowser(files, loadSweeps = 1)
+	REQUIRE_EQUAL_VAR(ItemsInList(sweepBrowsers), 1)
+	sbWin = StringFromList(0, sweepBrowsers)
+
+	// load nothing into the existing sweep browser
+	PGC_SetAndActivateControl(abWin, "popup_SweepBrowserSelect", val = 1)
+	PGC_SetAndActivateControl(abWin, "list_experiment_contents", val = LISTBOX_CLEAR_SELECTION, eventCode = EVENT_LISTBOXACTION_CELL_SELECTION)
+	PGC_SetAndActivateControl(abWin, "button_load_sweeps")
+
+	CHECK_EQUAL_VAR(WindowExists(sbWin), 1)
+
+	KillWindow/Z $sbWin
+	KillWindow $abWin
 End
 
 static Function TestLoadTPStorage()

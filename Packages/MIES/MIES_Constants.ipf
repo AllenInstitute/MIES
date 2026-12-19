@@ -2459,6 +2459,9 @@ StrConstant SETTINGS_AB_FOLDER_OLD_DEFAULT = "C:"
 StrConstant ANALYSIS_BROWSER_NAME            = "AnalysisBrowser"
 StrConstant ANALYSIS_BROWSER_TAGCONTROL_NAME = "TagControl"
 
+/// Entry of the AnalysisBrowser popup menu for loading sweeps into a new SweepBrowser
+StrConstant AB_NEW_SWEEPBROWSER = "New"
+
 StrConstant AB_TAG_SEPARATOR = ","
 
 StrConstant MEMORY_REFCOUNTER_DF = "MemoryReferenceCounterDF"
