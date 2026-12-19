@@ -406,6 +406,57 @@ static Function TPRestartsAtNIFIFOThreshold_REENTRY([string str])
 	CHECK_GT_VAR(duration, 3 * timeToThreshold)
 End
 
+static Function NIDAQStartFailsWithoutDiskSpace_PreAcq(string device)
+
+	WAVE overrideResults = CreateOverrideResults(0)
+	JWN_SetNumberInWaveNote(overrideResults, "NIFIFOMinFreeDiskSpace", Inf)
+End
+
+/// UTF_TD_GENERATOR DataGenerators#GetNIDevices
+static Function NIDAQStartFailsWithoutDiskSpace([string str])
+
+	[STRUCT ACD_DAQSettings s] = ACD_InitDAQSettingsFromString("MD1_RA0_I0_L0_BKG1_FAR0__HS0_DA0_AD0_CM:VC:_ST:StimulusSetA_DA_0:")
+
+	try
+		ACD_AcquireData(s, str)
+	catch
+		PASS()
+	endtry
+
+	NVAR runModeDAQ = $GetDataAcqRunMode(str)
+	CHECK_EQUAL_VAR(runModeDAQ, DAQ_NOT_RUNNING)
+
+	WAVE ActiveDeviceList = GetDQMActiveDeviceList()
+	CHECK_EQUAL_VAR(DimSize(ActiveDeviceList, ROWS), 0)
+End
+
+static Function NITPStartFailsWithoutDiskSpace_PreAcq(string device)
+
+	WAVE overrideResults = CreateOverrideResults(0)
+	JWN_SetNumberInWaveNote(overrideResults, "NIFIFOMinFreeDiskSpace", Inf)
+End
+
+/// UTF_TD_GENERATOR DataGenerators#GetNIDevices
+static Function NITPStartFailsWithoutDiskSpace([string str])
+
+	[STRUCT ACD_DAQSettings s] = ACD_InitDAQSettingsFromString("MD1_RA0_I0_L0_BKG1_TP1__HS0_DA0_AD0_CM:VC:_ST:StimulusSetA_DA_0:")
+
+	try
+		ACD_AcquireData(s, str)
+		FAIL()
+	catch
+		PASS()
+	endtry
+
+	NVAR runModeTP = $GetTestpulseRunMode(str)
+	CHECK_EQUAL_VAR(runModeTP, TEST_PULSE_NOT_RUNNING)
+
+	CHECK_EQUAL_VAR(IsBackgroundTaskRunning(TASKNAME_TPMD), 0)
+
+	WAVE ActiveDevicesTPMD = GetActiveDevicesTPMD()
+	CHECK_EQUAL_VAR(GetNumberFromWaveNote(ActiveDevicesTPMD, NOTE_INDEX), 0)
+End
+
 // UTF_TD_GENERATOR DataGenerators#DeviceNameGeneratorMD1
 static Function TPCachingWorks([string str])
 

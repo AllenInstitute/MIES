@@ -2034,7 +2034,7 @@ Function DAP_CheckSettings(string device, variable mode)
 	variable numDACs, numADCs, numHS, numEntries, i, clampMode, headstage
 	variable hardwareType
 	variable lastStartSeconds, lastITI, nextStart, leftTime, sweepNo
-	variable DACchannel, ret
+	variable DACchannel, ret, minFreeDiskSpace
 	string ctrl, endWave, ttlWave, dacWave, refDacWave, reqParams
 	string list, lastStart, msg
 
@@ -2136,6 +2136,16 @@ Function DAP_CheckSettings(string device, variable mode)
 		return 1
 	endif
 #endif // !EVIL_KITTEN_EATING_MODE
+
+	if(hardwareType == HARDWARE_NI_DAC)
+		minFreeDiskSpace = HW_NI_GetFIFOMinFreeDiskSpace()
+		if(!HasEnoughDiskspaceFree(SpecialDirPath("Temporary", 0, 0, 0), minFreeDiskSpace))
+			printf "(%s) The free disk space for the data buffer in the temporary folder is less than %.0W0PB.\r", device, minFreeDiskSpace
+			ControlWindowToFront()
+			return 1
+		endif
+	endif
+
 	if(!HasPanelLatestVersion(device, DA_EPHYS_PANEL_VERSION))
 		printf "(%s) The DA_Ephys panel is too old to be usable. Please close it and open a new one.\r", device
 		ControlWindowToFront()
