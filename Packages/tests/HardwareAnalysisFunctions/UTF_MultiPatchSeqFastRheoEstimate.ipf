@@ -1190,3 +1190,84 @@ static Function MSQ_FRE11_REENTRY([string str])
 
 	CommonAnalysisFunctionChecks(str, sweepNo, {0, 0})
 End
+
+/// Plain sweep, fast rheo estimate with long pulses, and MSQ_DAScale without override results, so it uses the results
+/// of the fast rheo estimate, which does not start at sweep 0
+///
+// UTF_TD_GENERATOR DataGenerators#DeviceNameGeneratorMD1
+static Function MSQ_FRE12([string str])
+
+	ST_SetStimsetParameter("MSQ_FastRheoEst_DA_0", "Duration", epochIndex = 1, var = 600)
+
+	[STRUCT ACD_DAQSettings s] = ACD_InitDAQSettingsFromString("MD1_RA0_I0_L0_BKG1_DB1_SIM4"                + \
+	                                                           "__HS0_DA0_AD0_CM:IC:_ST:StimulusSetA_DA_0:" + \
+	                                                           "__HS1_DA1_AD1_CM:IC:_ST:StimulusSetA_DA_0:")
+	ACD_AcquireData(s, str)
+End
+
+static Function MSQ_FRE12_REENTRY([string str])
+
+	variable i
+	string   ctrl
+
+	CHECK_EQUAL_VAR(AFH_GetLastSweepAcquired(str), 0)
+
+	for(i = 0; i < 2; i += 1)
+		ctrl = GetPanelControl(i, CHANNEL_TYPE_DAC, CHANNEL_CONTROL_WAVE)
+		PGC_SetAndActivateControl(str, ctrl, str = "MSQ_FastRheoEst_DA_0")
+	endfor
+
+	PGC_SetAndActivateControl(str, "Check_DataAcq1_RepeatAcq", val = CHECKBOX_SELECTED)
+
+	WAVE wv = MSQ_CreateOverrideResults(str, 0, MSQ_FAST_RHEO_EST)
+
+	// both headstages pass, see MSQ_FRE7
+	wv[]     = 0
+	wv[5][0] = 1
+	wv[7][0] = 1
+	wv[1][1] = 1
+	wv[3][1] = 1
+
+	PGC_SetAndActivateControl(str, "DataAcquireButton")
+	RegisterReentryFunction("MultiPatchSeqFastRheoEstimate#" + GetRTStackInfo(1))
+End
+
+static Function MSQ_FRE12_REENTRY_REENTRY([string str])
+
+	variable i
+	string   ctrl
+
+	WAVE/Z setPass = GetLBNSingleEntry_IGNORE(str, 8, MSQ_FMT_LBN_SET_PASS, NaN, INDEP)
+	CHECK_EQUAL_WAVES(setPass, {1}, mode = WAVE_DATA)
+
+	WAVE/Z pulseDuration = GetLBNSingleEntry_IGNORE(str, 8, MSQ_FMT_LBN_PULSE_DUR, 0, SINGLE_SCI)
+	CHECK_EQUAL_WAVES(pulseDuration, {600, 600, NaN, NaN, NaN, NaN, NaN, NaN, NaN}, mode = WAVE_DATA, tol = 1e-8)
+
+	// MSQ_DAScale uses the results of the fast rheo estimate
+	KillOrMoveToTrash(wv = GetOverrideResults())
+
+	PGC_SetAndActivateControl(str, "setvar_DataAcq_AutoBiasV", val = 70)
+
+	for(i = 0; i < 2; i += 1)
+		ctrl = GetPanelControl(i, CHANNEL_TYPE_DAC, CHANNEL_CONTROL_WAVE)
+		PGC_SetAndActivateControl(str, ctrl, str = "MSQ_DAScale_DA_0")
+	endfor
+
+	PGC_SetAndActivateControl(str, "DataAcquireButton")
+	RegisterReentryFunction("MultiPatchSeqFastRheoEstimate#" + GetRTStackInfo(1))
+End
+
+static Function MSQ_FRE12_REENTRY_REENTRY_REENTRY([string str])
+
+	WAVE/Z statusHS = DAG_GetChannelState(str, CHANNEL_TYPE_HEADSTAGE)
+	CHECK_EQUAL_WAVES(statusHS, {1, 1, 0, 0, 0, 0, 0, 0}, mode = WAVE_DATA)
+
+	WAVE     textualValues = GetLBTextualValues(str)
+	WAVE/Z/T stimsets      = GetLastSetting(textualValues, 9, STIM_WAVE_NAME_KEY, DATA_ACQUISITION_MODE)
+	CHECK_EQUAL_TEXTWAVES(stimsets, {"MSQ_DAScale_DA_0", "MSQ_DAScale_DA_0", "", "", "", "", "", "", ""}, mode = WAVE_DATA)
+
+	// the DAScale offsets are the final DAScale values of the fast rheo estimate
+	WAVE   numericalValues = GetLBNumericalValues(str)
+	WAVE/Z stimScale       = GetLastSetting(numericalValues, 9, STIMSET_SCALE_FACTOR_KEY, DATA_ACQUISITION_MODE)
+	CHECK_EQUAL_WAVES(stimScale, {570, 170, NaN, NaN, NaN, NaN, NaN, NaN, NaN}, mode = WAVE_DATA, tol = 1e-8)
+End
