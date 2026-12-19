@@ -213,6 +213,14 @@ static Function/WAVE GetWave_IGNORE()
 	return wv
 End
 
+static Function/S GetDashboardMessage(string device, variable index)
+
+	DFREF  dfr      = AD_GetDashboardFolder(DB_FindDataBrowser(device))
+	WAVE/T listWave = GetAnaFuncDashboardListWave(dfr)
+
+	return listWave[index][%Result]
+End
+
 static Function [WAVE/WAVE wv, variable sweepNo] GetEntries_IGNORE(string device)
 
 	sweepNo = AFH_GetLastSweepAcquired(device)
@@ -1702,6 +1710,7 @@ static Function PS_DS_AD10_REENTRY([string str])
 	CHECK_EQUAL_WAVES(entries[%oorDAScale], {0, 0, NaN}, mode = WAVE_DATA)
 
 	CommonAnalysisFunctionChecks(str, sweepNo, entries[%setPass])
+	CHECK_EQUAL_STR(GetDashboardMessage(str, 0), "Could not acquire all requested future DAScale values")
 
 End
 
