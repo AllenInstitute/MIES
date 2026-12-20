@@ -183,9 +183,9 @@ End
 
 static Function FFI_SaveDataFolderToHDF5Impl(string filepath, WAVE/T datafolders)
 
-	variable ref = NaN
-	variable groupID
-	string entry, cleanName
+	variable ref     = NaN
+	variable groupID = NaN
+	string entry, cleanName, errMsg
 
 	ASSERT(!FileExists(filepath), "filepath points to an existing file")
 	ASSERT(!FolderExists(filepath), "filepath points to an existing folder and is missing the filename")
@@ -200,10 +200,20 @@ static Function FFI_SaveDataFolderToHDF5Impl(string filepath, WAVE/T datafolders
 			groupID = H5_OpenGroup(ref, cleanName)
 			HDf5SaveGroup/R/IGOR=(-1)/OPTS=(2^0)/COMP={1000, 3, 0} dfr, groupID, "."; AbortOnRTE
 			HDF5CloseGroup groupId; AbortOnRTE
+			groupID = NaN
 		endfor
 	catch
+		errMsg = GetRTErrMessage()
+		ClearRTError()
 		HDF5DumpErrors/CLR=1
-		// do nothing
+
+		if(IsFinite(groupID))
+			HDF5CloseGroup/Z groupID
+		endif
+
+		HDF5CloseFile/Z ref
+		DeleteFile/Z filepath
+		FATAL_ERROR("Could not save the datafolders into " + filepath + ": " + errMsg)
 	endtry
 
 	HDF5CloseFile/Z ref

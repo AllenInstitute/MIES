@@ -44,6 +44,24 @@ static Function TestLogbookQueryUnique()
 	CHECK_WAVE(settings, TEXT_WAVE)
 End
 
+static Function TestSaveDataFolderToHDF5WithMissingFolder()
+
+	string filepath
+
+	PathInfo home
+	filepath = S_path + "missingFolder.h5"
+	DeleteFile/Z filepath
+
+	try
+		FFI_SaveDataFolderToHDF5(filepath, "root:doesNotExist")
+		FAIL()
+	catch
+		CHECK_NO_RTE()
+	endtry
+
+	CHECK_EQUAL_VAR(FileExists(filepath), 0)
+End
+
 static Function TestPsxExport()
 
 	string win, winTitle, filepath, baseFolder, datafolder
