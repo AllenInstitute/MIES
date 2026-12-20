@@ -13,6 +13,94 @@ static Constant NUM_CHANNEL_TYPES     = 3
 static Constant ADC_SLOT_MULTIPLIER   = 4
 static Constant EPOCH_SLOT_MULTIPLIER = 3
 
+/// @brief Return a key describing the dDAQ/oodDAQ regions of the given sweep
+///
+/// Sweeps with the same key have the same regions in dDAQ display mode,
+/// sweeps acquired without dDAQ/oodDAQ return an empty string.
+static Function/S GetDDAQRegionLayout(WAVE numericalValues, WAVE/T textualValues, variable sweepNo)
+
+	variable dDAQEnabled, oodDAQEnabled
+	string layout, key
+
+	dDAQEnabled   = GetLastSettingIndep(numericalValues, sweepNo, "Distributed DAQ", DATA_ACQUISITION_MODE, defValue = 0)
+	oodDAQEnabled = GetLastSettingIndep(numericalValues, sweepNo, "Optimized Overlap dDAQ", DATA_ACQUISITION_MODE, defValue = 0)
+
+	if(!dDAQEnabled && !oodDAQEnabled)
+		return ""
+	endif
+
+	sprintf layout, "dDAQ=%d;oodDAQ=%d;", dDAQEnabled, oodDAQEnabled
+
+	Make/FREE/T keys = {"Delay onset user", "Delay onset auto", "Delay termination", "Delay distributed DAQ", "Sampling interval DA"}
+
+	if(dDAQEnabled)
+		keys[DimSize(keys, ROWS)] = {"Stim set length"}
+	endif
+
+	for(key : keys)
+		layout += key + "=" + num2str(GetLastSettingIndep(numericalValues, sweepNo, key, DATA_ACQUISITION_MODE), "%.15g") + ";"
+	endfor
+
+	WAVE/Z statusHS = GetLastSetting(numericalValues, sweepNo, "Headstage Active", DATA_ACQUISITION_MODE)
+	layout += "HS=" + NumericWaveToList(statusHS, ",") + ";"
+
+	WAVE/Z/T oodDAQRegions = GetLastSetting(textualValues, sweepNo, "oodDAQ regions", DATA_ACQUISITION_MODE)
+	layout += "oodDAQRegions=" + TextWaveToList(oodDAQRegions, "|")
+
+	return layout
+End
+
+/// @brief Turn off the dDAQ display mode if the displayed sweeps have different regions
+///
+/// @param win             DataBrowser or SweepBrowser
+/// @param tgs             tiled graph settings
+/// @param sweepsToOverlay displayed sweeps, sweep numbers for the DataBrowser and sweep map indices for the SweepBrowser
+Function DisableDDAQDisplayModeForDifferentRegions(string win, STRUCT TiledGraphSettings &tgs, WAVE sweepsToOverlay)
+
+	variable i, numEntries, mapIndex
+	string dataFolder, device
+
+	PerformSubsystemEntry()
+
+	numEntries = DimSize(sweepsToOverlay, ROWS)
+
+	if(!tgs.dDAQDisplayMode || numEntries <= 1)
+		return NaN
+	endif
+
+	Make/FREE/T/N=(numEntries) layouts
+
+	if(BSP_IsDataBrowser(win))
+		WAVE   numericalValues = DB_GetLBNWave(win, LBN_NUMERICAL_VALUES)
+		WAVE/T textualValues   = DB_GetLBNWave(win, LBN_TEXTUAL_VALUES)
+		layouts[] = GetDDAQRegionLayout(numericalValues, textualValues, sweepsToOverlay[p])
+	else
+		WAVE/T sweepMap = GetSweepBrowserMap(SB_GetSweepBrowserFolder(GetMainWindow(win)))
+
+		for(i = 0; i < numEntries; i += 1)
+			mapIndex   = sweepsToOverlay[i]
+			dataFolder = sweepMap[mapIndex][%DataFolder]
+			device     = sweepMap[mapIndex][%Device]
+
+			WAVE   numericalValues = GetAnalysLBNumericalValues(dataFolder, device)
+			WAVE/T textualValues   = GetAnalysLBTextualValues(dataFolder, device)
+			layouts[i] = GetDDAQRegionLayout(numericalValues, textualValues, str2num(sweepMap[mapIndex][%Sweep]))
+		endfor
+	endif
+
+	WAVE/T uniqueLayouts = GetUniqueEntries(layouts)
+
+	if(DimSize(uniqueLayouts, ROWS) == 1)
+		return NaN
+	endif
+
+	if(!AlreadyCalledOnce(CO_DDAQ_DIFFERENT_REGIONS))
+		printf "Distributed DAQ display mode turned off as the displayed sweeps have different dDAQ/oodDAQ regions.\r"
+	endif
+
+	tgs.dDAQDisplayMode = 0
+End
+
 /// @brief Get all selected oodDAQ regions and the total X range in ms
 static Function [string oodDAQRegionsAll, variable totalXRange] GetOodDAQFullRange(STRUCT TiledGraphSettings &tgs, WAVE/T oodDAQRegions)
 

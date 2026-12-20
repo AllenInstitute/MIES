@@ -452,6 +452,9 @@ Function DB_UpdateSweepPlot(string win)
 	WAVE  axisLabelCache = GetAxisLabelCacheWave()
 	DFREF dfr            = GetDeviceDataPath(device)
 	numEntries = DimSize(sweepsToOverlay, ROWS)
+
+	DisableDDAQDisplayModeForDifferentRegions(win, tgs, sweepsToOverlay)
+
 	for(i = 0; i < numEntries; i += 1)
 		sweepNo = sweepsToOverlay[i]
 		WAVE/Z/SDFR=dfr sweepWave = $GetSweepWaveName(sweepNo)
