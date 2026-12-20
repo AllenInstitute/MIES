@@ -2864,10 +2864,12 @@ Function CONF_UpdatePackageSettingsFromConfigFiles(variable jsonIdPkg)
 			endif
 
 			if(!JSON_Exists(jsonIdConf, globalSettingsPath))
+				JSON_Release(jsonIdConf)
 				continue
 			endif
 
 			JSON_SyncJSON(jsonIdConf, jsonIdPkg, globalSettingsPath, "", JSON_SYNC_OVERWRITE_IN_TARGET)
+			JSON_Release(jsonIdConf)
 		endfor
 	endif
 End
