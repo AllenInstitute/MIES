@@ -1654,3 +1654,96 @@ static Function RemoveDisabledChannelsSkipsInactiveHeadstages()
 	CHECK_EQUAL_WAVES(ADCs, {7}, mode = WAVE_DATA)
 	CHECK_EQUAL_VAR(statusHS[1], 1)
 End
+
+static Function LogbookViewerPlotsLegacyTPStorageColumnOfHeadstage()
+
+	string win, device, graph, trace, yRange
+	variable             layer
+	STRUCT WMPopupAction pa
+
+	[win, device] = CreateEmptyUnlockedDataBrowserWindow()
+	win           = CreateFakeSweepData(win, device)
+
+	// only HS1 and HS3 have an active ADC, so the legacy columns 0 and 1 belong to them
+	Make/FREE/D/N=(1, 1, LABNOTEBOOK_LAYER_COUNT) values = NaN
+	Make/FREE/T/N=(3, 1, 1) keys
+	values[0][0][1] = 0
+	values[0][0][3] = 1
+	keys[0][0][0]   = "ADC"
+	keys[2][0][0]   = LABNOTEBOOK_NO_TOLERANCE
+	ED_AddEntriesToLabnotebook(values, keys, 0, device, TEST_PULSE_MODE)
+
+	WAVE TPStorage = GetTPStorage(device)
+	Redimension/N=(3, 2, -1) TPStorage
+	SetDimLabel COLS, -1, ADChannel, TPStorage
+	layer                                      = FindDimLabel(TPStorage, LAYERS, "SteadyStateResistance")
+	TPStorage[][][%TimeStampSinceIgorEpochUTC] = p
+	TPStorage[][][%DeltaTimeInSeconds]         = p
+	TPStorage[][][layer]                       = 10 * (q + 1)
+
+	pa.win       = win
+	pa.eventCode = 2
+	pa.popStr    = "SteadyStateResistance"
+	LBV_PopMenuProc_TPStorage(pa)
+
+	graph = LBV_GetLabNoteBookGraph(win)
+	WAVE/T traces = ListToTextWave(TraceNameList(graph, ";", 1), ";")
+	CHECK_EQUAL_VAR(DimSize(traces, ROWS), 2)
+
+	for(trace : traces)
+		yRange = StringByKey("YRANGE", TraceInfo(graph, trace, 0))
+		strswitch(TUD_GetUserData(graph, trace, "headstage"))
+			case "1":
+				CHECK_EQUAL_STR(yRange, "[*][0][" + num2str(layer) + "]")
+				break
+			case "3":
+				CHECK_EQUAL_STR(yRange, "[*][1][" + num2str(layer) + "]")
+				break
+			default:
+				FAIL()
+		endswitch
+	endfor
+End
+
+static Function LogbookViewerPlotsTPStorageColumnOfHeadstage()
+
+	string win, device, graph, trace, yRange
+	variable             layer
+	STRUCT WMPopupAction pa
+
+	[win, device] = CreateEmptyUnlockedDataBrowserWindow()
+	win           = CreateFakeSweepData(win, device)
+
+	// only HS1 and HS3 have TP data, the columns are the headstages
+	WAVE TPStorage = GetTPStorage(device)
+	Redimension/N=(3, -1, -1) TPStorage
+	layer                                      = FindDimLabel(TPStorage, LAYERS, "SteadyStateResistance")
+	TPStorage[][][%TimeStampSinceIgorEpochUTC] = p
+	TPStorage[][][%DeltaTimeInSeconds]         = p
+	TPStorage[][1][%Headstage]                 = 1
+	TPStorage[][3][%Headstage]                 = 3
+	TPStorage[][][layer]                       = 10 * (q + 1)
+
+	pa.win       = win
+	pa.eventCode = 2
+	pa.popStr    = "SteadyStateResistance"
+	LBV_PopMenuProc_TPStorage(pa)
+
+	graph = LBV_GetLabNoteBookGraph(win)
+	WAVE/T traces = ListToTextWave(TraceNameList(graph, ";", 1), ";")
+	CHECK_EQUAL_VAR(DimSize(traces, ROWS), 2)
+
+	for(trace : traces)
+		yRange = StringByKey("YRANGE", TraceInfo(graph, trace, 0))
+		strswitch(TUD_GetUserData(graph, trace, "headstage"))
+			case "1":
+				CHECK_EQUAL_STR(yRange, "[*][1][" + num2str(layer) + "]")
+				break
+			case "3":
+				CHECK_EQUAL_STR(yRange, "[*][3][" + num2str(layer) + "]")
+				break
+			default:
+				FAIL()
+		endswitch
+	endfor
+End

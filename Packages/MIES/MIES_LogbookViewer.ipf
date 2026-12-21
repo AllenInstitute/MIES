@@ -746,9 +746,9 @@ static Function LBV_AddTraceToLBGraphTPStorage(string graph, DFREF dfr, string k
 			traceList = AddListItem(trace, traceList, ";", Inf)
 
 			if(isTimeAxis)
-				AppendToGraph/W=$graph/L=$axis/B=bottom TPStorage[][headstage][layer]/TN=$trace vs dat
+				AppendToGraph/W=$graph/L=$axis/B=bottom TPStorage[][j][layer]/TN=$trace vs dat
 			else
-				AppendToGraph/W=$graph/L=$axis/T=top TPStorage[][headstage][layer]/TN=$trace vs TPStorage[][0][%DeltaTimeInSeconds]
+				AppendToGraph/W=$graph/L=$axis/T=top TPStorage[][j][layer]/TN=$trace vs TPStorage[][0][%DeltaTimeInSeconds]
 			endif
 
 			TUD_SetUserDataFromWaves(graph,                             \
