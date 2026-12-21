@@ -69,6 +69,10 @@ Function TS_GetNewestFromThreadQueue(variable tgID, string varName, [variable ti
 		readValidVar = 1
 	endfor
 
+	if(readValidVar)
+		return var
+	endif
+
 	return timeout_default
 End
 
@@ -141,7 +145,9 @@ Function/WAVE TS_GetNewestFromThreadQueueMult(variable tgID, WAVE/T varNames, [v
 		endfor
 	endfor
 
-	result[] = timeout_default
+	if(!oneValidEntry)
+		result[] = timeout_default
+	endif
 
 	return result
 End
