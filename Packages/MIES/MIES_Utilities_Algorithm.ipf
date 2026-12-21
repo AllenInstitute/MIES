@@ -702,6 +702,11 @@ threadsafe Function/WAVE GetSetIntersection(WAVE wave1, WAVE wave2, [variable ge
 	if(wave1Rows == 0 || wave2Rows == 0)
 		return $""
 	elseif(WaveRefsEqual(wave1, wave2))
+		if(getIndices)
+			Make/FREE/D/N=(wave1Rows) indices = p
+			return indices
+		endif
+
 		Duplicate/FREE wave1, matches
 		return matches
 	endif

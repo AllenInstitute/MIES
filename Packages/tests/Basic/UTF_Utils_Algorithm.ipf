@@ -745,6 +745,14 @@ static Function GSI_Expects1dWave()
 	endtry
 End
 
+static Function GSI_ReturnsIndicesForSameWave()
+
+	Make/FREE/D data = {10, 20}
+
+	WAVE/Z matches = GetSetIntersection(data, data, getIndices = 1)
+	CHECK_EQUAL_WAVES(matches, {0, 1}, mode = WAVE_DATA)
+End
+
 static Function TestGetSetIntersectionWaves()
 
 	try
