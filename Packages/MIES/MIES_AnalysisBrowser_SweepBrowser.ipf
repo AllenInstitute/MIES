@@ -231,9 +231,10 @@ static Function/WAVE SB_GetChannelInfoFromGraph(string graph, string channel, [s
 			continue
 		endif
 
-		WAVE headstages = SB_GetSweepPropertyFromNumLBN(graph, i, "Headstage Active")
-		WAVE ADCs       = SB_GetSweepPropertyFromNumLBN(graph, i, "ADC")
-		WAVE DACs       = SB_GetSweepPropertyFromNumLBN(graph, i, "DAC")
+		WAVE/Z headstages = SB_GetSweepPropertyFromNumLBN(graph, indizes[i], "Headstage Active")
+		WAVE/Z ADCs       = SB_GetSweepPropertyFromNumLBN(graph, indizes[i], "ADC")
+		WAVE/Z DACs       = SB_GetSweepPropertyFromNumLBN(graph, indizes[i], "DAC")
+		ASSERT(WaveExists(headstages) && WaveExists(ADCs) && WaveExists(DACs), "Missing labnotebook entries")
 
 		numWaves = ItemsInList(list)
 		for(j = 0; j < numWaves; j += 1)
