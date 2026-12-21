@@ -807,7 +807,7 @@ End
 Function/S AFH_RemoveAnalysisParameter(string name, string params)
 
 	ASSERT(AFH_IsValidAnalysisParameter(name), "Name is not a valid analysis parameter")
-	return GrepList(params, "(?i)\\Q" + name + "\\E" + ":.*", 1, ",")
+	return GrepList(params, "(?i)^\\Q" + name + "\\E" + ":.*", 1, ",")
 End
 
 /// @brief Check the analysis parameters
