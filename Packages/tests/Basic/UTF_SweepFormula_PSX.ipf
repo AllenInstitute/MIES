@@ -1223,6 +1223,57 @@ Function/WAVE FakeSweepDataGeneratorPSX(WAVE sweep, variable numChannels)
 	return sweep
 End
 
+static Function/WAVE FakeSweepDataGeneratorPSXWithInterval(WAVE sweep, variable numChannels, variable samplingInterval)
+
+	Redimension/D/N=(round(200 / samplingInterval) + 1, numChannels) sweep
+	SetScale/P x, 0, samplingInterval, "ms", sweep
+	sweep[ScaleToIndex(sweep, 40, ROWS), ScaleToIndex(sweep, 68, ROWS)]   = 1
+	sweep[ScaleToIndex(sweep, 80, ROWS), ScaleToIndex(sweep, 95, ROWS)]   = 1
+	sweep[ScaleToIndex(sweep, 95, ROWS), ScaleToIndex(sweep, 96, ROWS)]   = 20
+	sweep[ScaleToIndex(sweep, 120, ROWS), ScaleToIndex(sweep, 130, ROWS)] = 1
+	sweep[ScaleToIndex(sweep, 130, ROWS), ScaleToIndex(sweep, 132, ROWS)] = 20
+
+	return sweep
+End
+
+/// Filtering with order 8 works
+static Function/WAVE FakeSweepDataGeneratorPSXFullOrder(WAVE sweep, variable numChannels)
+
+	return FakeSweepDataGeneratorPSXWithInterval(sweep, numChannels, 0.2)
+End
+
+/// Filtering fails for all orders, as the sampling rate is below twice the filter frequency
+static Function/WAVE FakeSweepDataGeneratorPSXFilterFails(WAVE sweep, variable numChannels)
+
+	return FakeSweepDataGeneratorPSXWithInterval(sweep, numChannels, 5)
+End
+
+/// Filtering works only with an order lower than 8
+static Function/WAVE FakeSweepDataGeneratorPSXLowerOrder(WAVE sweep, variable numChannels)
+
+	return FakeSweepDataGeneratorPSXWithInterval(sweep, numChannels, 0.02)
+End
+
+static Function PSXKeepsAllCombinationsAfterFilterOrderRetry()
+
+	string win, device, code
+
+	[win, device] = CreateEmptyUnlockedDataBrowserWindow()
+
+	win = CreateFakeSweepData(win, device, sweepNo = 0, sweepGen = FakeSweepDataGeneratorPSXFullOrder)
+	win = CreateFakeSweepData(win, device, sweepNo = 1, sweepGen = FakeSweepDataGeneratorPSXFilterFails)
+	win = CreateFakeSweepData(win, device, sweepNo = 2, sweepGen = FakeSweepDataGeneratorPSXLowerOrder)
+
+	// sweep 2 requires a second pass with a lower filter order, sweep 1 fails in both passes
+	code = "psx(myId, psxKernel(select(selrange([50, 150]), selchannels(AD6), selsweeps([0, 1, 2]), selvis(all))), 2, psxSweepBPFilter(550, 0, 8))"
+	WAVE/WAVE dataWref = SFE_ExecuteFormula(code, win, useVariables = 0)
+	CHECK_WAVE(dataWref, WAVE_WAVE)
+
+	CHECK_EQUAL_VAR(FindDimLabel(dataWref, ROWS, "sweepData_2"), -2)
+	CHECK_CLOSE_VAR(DimDelta(dataWref[%sweepData_0], ROWS), 0.2)
+	CHECK_CLOSE_VAR(DimDelta(dataWref[%sweepData_1], ROWS), 0.02)
+End
+
 /// IUTF_TD_GENERATOR v0:DataGenerators#GetKernelAmplitude
 static Function TestOperationPSX([STRUCT IUTF_mData &m])
 
