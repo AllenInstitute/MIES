@@ -543,12 +543,14 @@ static Function/WAVE SFOTP_FilterEpochs(WAVE/Z epochs, WAVE/Z ignoreTPs)
 		return epochs
 	endif
 
-	// descending sort
-	SortColumns/KNDX={0}/R sortWaves={ignoreTPs}
+	WAVE uniqueIgnoreTPs = GetUniqueEntries(ignoreTPs)
 
-	numEntries = DimSize(ignoreTPs, ROWS)
+	// descending sort
+	SortColumns/KNDX={0}/R sortWaves={uniqueIgnoreTPs}
+
+	numEntries = DimSize(uniqueIgnoreTPs, ROWS)
 	for(i = 0; i < numEntries; i += 1)
-		index = ignoreTPs[i]
+		index = uniqueIgnoreTPs[i]
 		SFH_ASSERT(IsFinite(index), "ignored TP index is non-finite")
 		SFH_ASSERT(index >= 0 && index < DimSize(epochs, ROWS), "ignored TP index is out of range")
 		DeletePoints/M=(ROWS) index, 1, epochs

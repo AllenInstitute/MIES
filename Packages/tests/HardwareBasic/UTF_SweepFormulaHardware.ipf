@@ -725,6 +725,19 @@ static Function SF_InsertedTPVersusTP_REENTRY([string str])
 	CHECK_EQUAL_WAVES(steadyStateInsertedHS0, steadyStateOthersHS0, mode = WAVE_DATA, tol = 50^2)
 	CHECK_EQUAL_WAVES(instInsertedHS0, instOthersHS0, mode = WAVE_DATA, tol = 50^2)
 
+	// duplicated ignored TPs are only ignored once
+	formula = "tp(tpss(), select(selchannels(AD0), selsweeps()), [1, 1, 2, 3, 3])"
+	WAVE steadyStateDuplicatesHS0 = SFE_ExecuteFormula(formula, graph, singleResult = 1, useVariables = 0)
+	CHECK_EQUAL_WAVES(steadyStateDuplicatesHS0, steadyStateInsertedHS0, mode = WAVE_DATA)
+
+	// the ignored TPs of a variable are not reordered
+	formula = "ign = [0, 2]\rtp(tpss(), select(selchannels(AD0), selsweeps()), $ign)"
+	SFE_ExecuteFormula(formula, graph, singleResult = 1, useVariables = 1)
+	WAVE/WAVE varStorage = GetSFVarStorage(graph)
+	WAVE/WAVE ignDataset = MIES_SF#SF_ResolveDataset(varStorage[%ign])
+	WAVE      ignoreTPs  = ignDataset[0]
+	CHECK_EQUAL_WAVES(ignoreTPs, {0, 2}, mode = WAVE_DATA)
+
 	// HS1
 	formula = "tp(tpss(), select(selchannels(AD1), selsweeps()), [1, 2, 3])"
 	WAVE steadyStateInsertedHS1 = SFE_ExecuteFormula(formula, graph, singleResult = 1, useVariables = 0)
