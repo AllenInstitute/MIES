@@ -82,6 +82,33 @@ static Function TestSelectWithSeltag()
 	ExecuteSweepFormulaCode(sweepBrowser, str, expectFailure = 1)
 End
 
+/// UTF_TD_GENERATOR DataGenerators#GetCycleIndexSelectOperations
+static Function SelectCycleIndexUsesAllExperiments([string str])
+
+	string abWin, sweepBrowsers, sweepBrowser, code
+
+	WAVE/T files = HistoricDataHelpers#GetHistoricDataFilesSweepFormulaIVSCCAPFreq()
+	DownloadFilesIfRequired(files)
+	Duplicate/FREE/T files, fileNames
+
+	files[] = "input:" + files[p]
+
+	[abWin, sweepBrowsers] = OpenAnalysisBrowser(files, loadSweeps = 1, multipleSweepBrowser = 0)
+	sweepBrowser           = StringFromList(0, sweepBrowsers)
+
+	code = "select(selvis(all), selchannels(AD), " + str + "(1))"
+	WAVE/WAVE selectDataComp = SFE_ExecuteFormula(code, sweepBrowser, useVariables = 0)
+	WAVE/Z    selectData     = selectDataComp[%SELECTION]
+	REQUIRE_WAVE(selectData, NUMERIC_WAVE)
+
+	// the cycle with index 1 of each experiment
+	CHECK_EQUAL_WAVES(GetColfromWavewithDimLabel(selectData, "SWEEP"), {1, 1}, mode = WAVE_DATA)
+
+	WAVE/T sweepMap = SB_GetSweepMap(sweepBrowser)
+	Make/FREE/T/N=(DimSize(selectData, ROWS)) selectedFiles = sweepMap[selectData[p][%SWEEPMAPINDEX]][%FileName]
+	CHECK_EQUAL_TEXTWAVES(selectedFiles, fileNames, mode = WAVE_DATA)
+End
+
 static Function/WAVE GetRefData()
 
 	// number of peaks from apfrequency with default settings
