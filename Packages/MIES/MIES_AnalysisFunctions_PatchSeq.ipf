@@ -9363,8 +9363,8 @@ static Function PSQ_VM_HandleFailingSpikeQC(string device, STRUCT AnalysisFuncti
 	numRows = DimSize(singleAD, ROWS)
 
 	for(position : spikePositions)
-		first                 = limit(ScaleToIndex(spikePositions, position - ignoredTime / 2.0, ROWS), 0, numRows - 1)
-		last                  = limit(ScaleToIndex(spikePositions, position + ignoredTime / 2.0, ROWS), 0, numRows - 1)
+		first                 = limit(ScaleToIndex(singleAD, position - ignoredTime / 2.0, ROWS), 0, numRows - 1)
+		last                  = limit(ScaleToIndex(singleAD, position + ignoredTime / 2.0, ROWS), 0, numRows - 1)
 		singleAD[first, last] = 0
 	endfor
 
@@ -9373,6 +9373,10 @@ static Function PSQ_VM_HandleFailingSpikeQC(string device, STRUCT AnalysisFuncti
 		NVAR count           = $GetCount(device)
 
 		targetV = (overrideResults[0][count][2] + overrideResults[1][count][2]) / 2
+
+#ifdef AUTOMATED_TESTING
+		JWN_SetWaveInWaveNote(overrideResults, "/BlankedADData", singleAD)
+#endif // AUTOMATED_TESTING
 	else
 		targetV = Mean(singleAD)
 	endif
