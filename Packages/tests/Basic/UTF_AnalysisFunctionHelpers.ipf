@@ -1004,6 +1004,11 @@ Function HFAA_Works()
 	CHECK_EQUAL_VAR(AFH_GetHeadstageFromActiveADC(statusADC, 2), NaN)
 End
 
+static Function HFAA_ReturnsNaNForNullWave()
+
+	CHECK_EQUAL_VAR(AFH_GetHeadstageFromActiveADC($"", 0), NaN)
+End
+
 /// END AFH_GetHeadstageFromActiveADC
 /// @}
 
