@@ -348,7 +348,7 @@ End
 
 Function WB_StimsetWithEmptyEpochsAreNotSaved()
 
-	string win, history, basename
+	string win, history, basename, stimsets
 	variable refNum
 
 	win = WBP_CreateWaveBuilderPanel()
@@ -363,11 +363,13 @@ Function WB_StimsetWithEmptyEpochsAreNotSaved()
 	CHECK_GT_VAR(strsearch(history, "duration of zero", 0), 0)
 
 	CHECK_EQUAL_STR(ST_GetStimsetList(searchString = basename + "*"), "")
+	stimsets = ST_GetStimsetList(searchString = "MIES_TEMPORARY_STIMSET*")
+	CHECK_EMPTY_STR(stimsets)
 End
 
 Function WB_StimsetWithNoEpochsAreNotSaved()
 
-	string win, history, basename
+	string win, history, basename, stimsets
 	variable refNum
 
 	win = WBP_CreateWaveBuilderPanel()
@@ -386,6 +388,8 @@ Function WB_StimsetWithNoEpochsAreNotSaved()
 	CHECK_GT_VAR(strsearch(history, "stimset has no epochs", 0), 0)
 
 	CHECK_EQUAL_STR(ST_GetStimsetList(searchString = basename + "*"), "")
+	stimsets = ST_GetStimsetList(searchString = "MIES_TEMPORARY_STIMSET*")
+	CHECK_EMPTY_STR(stimsets)
 End
 
 static Function WB_SwitchToTTLKeepsDurationDeltaAndFrequency()
