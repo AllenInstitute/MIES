@@ -24,8 +24,8 @@ static Constant FINDINDIZES_MATRIXOP_MIN_ROWS         = 256
 /// @param waveRefs          waves to average in a wave reference wave
 /// @param averageDataFolder folder where the data is to be stored
 /// @param averageWaveName   base name of the averaged data
-/// @param skipCRC           [optional, defaults to false] Add the average wave CRC as suffix to its name
-/// @param writeSourcePaths  [optional, defaults to true] Write the full paths of the source waves into the average wave note
+/// @param skipCRC           [optional, defaults to false] Skip adding the average wave CRC as suffix to its name
+/// @param writeSourcePaths  [optional, defaults to false] Write the full paths of the source waves into the average wave note
 /// @param inputAverage      [optional, defaults to invalid wave ref] Override the average calculation and use the given
 ///                          wave as result. This is relevant for callers which want to leverage `MultiThread` statements
 ///                          together with `MIES_fWaveAverage`.
