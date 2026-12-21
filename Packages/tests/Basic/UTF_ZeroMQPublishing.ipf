@@ -3,6 +3,8 @@
 #pragma rtFunctionErrors = 1
 #pragma ModuleName       = ZeroMQPublishingTests
 
+static StrConstant THROTTLE_TEST_FILTER = "ZeroMQPublishingTests:throttled"
+
 static Function TEST_SUITE_BEGIN_OVERRIDE(string testsuite)
 
 	PrepareForPublishTest()
@@ -628,6 +630,18 @@ static Function CheckTPPublishing()
 			CHECK_EQUAL_VAR(DimSize(receivedData, ROWS), 2)
 		endif
 	endfor
+End
+
+static Function CheckPublishingTimeAllowsPublishingAfterPeriod()
+
+	TUFXOP_Clear/Z/N=(THROTTLE_TEST_FILTER)
+
+	CHECK_EQUAL_VAR(MIES_PUB#PUB_CheckPublishingTime(THROTTLE_TEST_FILTER, 0.1), 1)
+	CHECK_EQUAL_VAR(MIES_PUB#PUB_CheckPublishingTime(THROTTLE_TEST_FILTER, 0.1), 0)
+	Sleep/S 0.15
+	CHECK_EQUAL_VAR(MIES_PUB#PUB_CheckPublishingTime(THROTTLE_TEST_FILTER, 0.1), 1)
+
+	TUFXOP_Clear/Z/N=(THROTTLE_TEST_FILTER)
 End
 
 static Function CheckConfigurationFinished()

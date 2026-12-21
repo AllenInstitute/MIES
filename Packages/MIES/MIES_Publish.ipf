@@ -936,6 +936,12 @@ threadsafe Function PUB_TPResult(string device, WAVE tpData, WAVE ampParamStorag
 End
 
 /// @brief Updates the publishing timestamp in the TUFXOP storage and returns 1 if an update is due (0 otherwise)
+///
+/// The TUFXOP storage entry named `pubFilter` holds the time of the last publishing,
+/// as returned by DateTimeHighPrec().
+///
+/// @param pubFilter publishing filter, also the name of the TUFXOP storage entry
+/// @param period    minimum time between two publishings [s]
 threadsafe static Function PUB_CheckPublishingTime(string pubFilter, variable period)
 
 	variable lastTime
@@ -944,7 +950,7 @@ threadsafe static Function PUB_CheckPublishingTime(string pubFilter, variable pe
 	TUFXOP_AcquireLock/N=(pubFilter)
 	lastTime = TSDS_ReadVar(pubFilter, defValue = 0, create = 1)
 	if((lastTime + period) < curTime)
-		TSDS_WriteVar(pubFilter, curTime + period)
+		TSDS_WriteVar(pubFilter, curTime)
 		TUFXOP_ReleaseLock/N=(pubFilter)
 		return 1
 	endif
