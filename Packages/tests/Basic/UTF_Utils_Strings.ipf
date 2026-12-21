@@ -8,7 +8,6 @@
 // CountSubstrings
 // GetDecimalMultiplierValue
 // ReplaceRegexInString
-// NumBytesInUTF8Character
 // UTF8CharactersInString
 // UTF8CharacterAtPosition
 
@@ -439,6 +438,34 @@ Function ET_Fails([WAVE/T wv])
 
 	try
 		ElideText(str, length)
+		FAIL()
+	catch
+		PASS()
+	endtry
+End
+
+/// @}
+
+/// NumBytesInUTF8Character
+/// @{
+
+static Function NBIUC_Works()
+
+	CHECK_EQUAL_VAR(NumBytesInUTF8Character("aä", 0), 1)
+	CHECK_EQUAL_VAR(NumBytesInUTF8Character("aä", 1), 2)
+End
+
+static Function NBIUC_AssertsOnInvalidOffset()
+
+	try
+		NumBytesInUTF8Character("ab", 2)
+		FAIL()
+	catch
+		PASS()
+	endtry
+
+	try
+		NumBytesInUTF8Character("ab", -1)
 		FAIL()
 	catch
 		PASS()

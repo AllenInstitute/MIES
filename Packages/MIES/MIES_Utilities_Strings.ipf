@@ -420,17 +420,17 @@ Function/S ElideText(string str, variable returnLength)
 	return str[0, first] + suffix
 End
 
-/// From DisplayHelpTopic "Character-by-Character Operations"
+/// Adapted version of the function from DisplayHelpTopic "Character-by-Character Operations"
 /// @brief Returns the number of bytes in the UTF-8 character that starts byteOffset
 ///        bytes from the start of str.
-///        NOTE: If byteOffset is invalid this routine returns 0.
-///              Also, if str is not valid UTF-8 text, this routine return 1.
+///        NOTE: If byteOffset is invalid this routine asserts.
+///              If str is not valid UTF-8 text, this routine returns 1.
 Function NumBytesInUTF8Character(string str, variable byteOffset)
 
 	variable firstByte
 	variable numBytesInString = strlen(str)
 
-	ASSERT(byteOffset >= 0 || byteOffset < numBytesInString, "Invalid byte offset")
+	ASSERT(byteOffset >= 0 && byteOffset < numBytesInString, "Invalid byte offset")
 
 	firstByte = char2num(str[byteOffset]) & 0x00FF
 
