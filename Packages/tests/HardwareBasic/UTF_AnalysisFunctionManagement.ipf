@@ -2051,3 +2051,38 @@ static Function CheckLastSweepInSetWithoutSkipping_REENTRY([string str])
 	CHECK_EQUAL_WAVES(entriesHS1, {NaN, NaN, 1}, mode = WAVE_DATA)
 	CHECK_EQUAL_WAVES(entriesHS2, {NaN, NaN, 1}, mode = WAVE_DATA)
 End
+
+// UTF_TD_GENERATOR DataGenerators#DeviceNameGeneratorMD1
+static Function LastStimSetRunPrintsEachHeadstage([string str])
+
+	[STRUCT ACD_DAQSettings s] = ACD_InitDAQSettingsFromString("MD1_RA0_I0_L0_BKG1"                         + \
+	                                                           "__HS0_DA0_AD0_CM:VC:_ST:StimulusSetA_DA_0:" + \
+	                                                           "__HS1_DA1_AD1_CM:I=0:_ST:StimulusSetB_DA_0:")
+	ACD_AcquireData(s, str)
+End
+
+static Function LastStimSetRunPrintsEachHeadstage_REENTRY([string str])
+
+	variable refNum, sweepNo, holdingVC
+	string history, expected
+
+	sweepNo = AFH_GetLastSweepAcquired(str)
+
+	WAVE   numericalValues = GetLBNumericalValues(str)
+	WAVE/Z holdingVCWave   = GetLastSetting(numericalValues, sweepNo, "V-Clamp Holding Level", DATA_ACQUISITION_MODE)
+	holdingVC = NaN
+
+	if(WaveExists(holdingVCWave))
+		holdingVC = holdingVCWave[0]
+	endif
+
+	refNum = CaptureHistoryStart()
+	LastStimSetRun(device = str)
+	history = CaptureHistory(refNum, 1)
+
+	// the headstage in I=0 must not show the mode and holding of the headstage before
+	sprintf expected, "Stimulus Set StimulusSetA_DA_0 completed on headstage 0 in V-Clamp mode holding at %g\r", holdingVC
+	expected += "Stimulus Set StimulusSetB_DA_0 completed on headstage 1 in I=0 mode holding at nan\r"
+
+	CHECK_EQUAL_STR(history, expected)
+End
