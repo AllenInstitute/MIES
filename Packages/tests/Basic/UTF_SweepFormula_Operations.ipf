@@ -1069,6 +1069,19 @@ static Function TestOperationRange()
 	Make/FREE floatwave = {3, 2, 1}
 	REQUIRE_EQUAL_WAVES(output, floatWave, mode = WAVE_DATA)
 
+	// empty if the step points away from stop, as in python
+	str = "range(5,0)"
+	WAVE output = SFE_ExecuteFormula(str, win, singleResult = 1, useVariables = 0)
+	CHECK_EQUAL_VAR(DimSize(output, ROWS), 0)
+
+	str = "5…0"
+	WAVE output = SFE_ExecuteFormula(str, win, singleResult = 1, useVariables = 0)
+	CHECK_EQUAL_VAR(DimSize(output, ROWS), 0)
+
+	str = "range(-3)"
+	WAVE output = SFE_ExecuteFormula(str, win, singleResult = 1, useVariables = 0)
+	CHECK_EQUAL_VAR(DimSize(output, ROWS), 0)
+
 	// check meta data
 	str = "range(1,10)"
 	WAVE/WAVE dataRef = SFE_ExecuteFormula(str, win, useVariables = 0)
@@ -1084,6 +1097,16 @@ static Function TestOperationRange()
 		CHECK_NO_RTE()
 		error = ROStr(GetSweepFormulaOutputMessage())
 		CHECK_EQUAL_STR(error, "Argument #0 of operation range: Too many input values\rrange([1,2])\r---------^")
+	endtry
+
+	try
+		str = "range(0,5,0)"
+		SFE_ExecuteFormula(str, win, useVariables = 0)
+		FAIL()
+	catch
+		CHECK_NO_RTE()
+		error = ROStr(GetSweepFormulaOutputMessage())
+		CHECK_EQUAL_STR(StringFromList(0, error, "\r"), "The step of range must not be zero.")
 	endtry
 End
 

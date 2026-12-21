@@ -1886,6 +1886,8 @@ The returned data type is `SF_DATATYPE_RANGE`.
    range(1, 5, 0.7) == [1, 1.7, 2.4, 3.1, 3.8, 4.5]
    range(3) == [0, 1, 2]
    range(1, 4) == [1, 2, 3]
+   range(3, 0, -1) == [3, 2, 1]
+   range(3, 0) == []
 
 epochs
 """"""
