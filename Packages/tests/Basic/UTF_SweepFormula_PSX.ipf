@@ -3160,16 +3160,8 @@ static Function CheckResultsWavesForAverageFitResult([STRUCT IUTF_mData &m])
 
 	PGC_SetAndActivateControl(specialEventPanel, "checkbox_events_fit_" + state, val = 1)
 
-	// our data makes the fit fail
-	strswitch(state)
-		case "all": // fallthrough
-		case "undetermined":
-			CHECK_EQUAL_VAR(GetNumberFromWaveNote(textualResultsValues, NOTE_INDEX), 2)
-			break
-		default:
-			CHECK_EQUAL_VAR(GetNumberFromWaveNote(textualResultsValues, NOTE_INDEX), 1)
-			break
-	endswitch
+	// our data makes one of the fits fail, so no results are stored
+	CHECK_EQUAL_VAR(GetNumberFromWaveNote(textualResultsValues, NOTE_INDEX), 1)
 
 	name  = SFH_FormatResultsKey(SFH_RESULT_TYPE_PSX_MISC, state + "ed average fit results")
 	entry = GetLastSettingTextIndep(textualResultsValues, NaN, name, SWEEP_FORMULA_RESULT)
