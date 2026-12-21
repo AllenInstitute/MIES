@@ -2991,7 +2991,7 @@ Function AB_ButtonProc_LoadSweeps(STRUCT WMButtonAction &ba) : ButtonControl
 			AB_CheckPanelVersion(ba.win)
 
 			sbTitle = GetPopupMenuString(ANALYSIS_BROWSER_NAME, "popup_SweepBrowserSelect")
-			if(!CmpStr(sbTitle, "New"))
+			if(!CmpStr(sbTitle, AB_NEW_SWEEPBROWSER))
 				DFREF dfr = SB_OpenSweepBrowser()
 			else
 				sbWin = AB_GetSweepBrowserWindowFromTitle(sbTitle)
@@ -3004,7 +3004,7 @@ Function AB_ButtonProc_LoadSweeps(STRUCT WMButtonAction &ba) : ButtonControl
 				panel = BSP_GetSweepControlsPanel(graph)
 				PGC_SetAndActivateControl(panel, "button_SweepControl_PrevSweep")
 				LBV_SelectExperimentAndDevice(graph)
-			else
+			elseif(!CmpStr(sbTitle, AB_NEW_SWEEPBROWSER))
 				KillWindow $graph
 			endif
 			AB_CollapseAll()
@@ -3488,7 +3488,7 @@ Function/S AB_GetSweepBrowserListForPopup()
 	string sbList
 
 	sbList = AB_GetSweepBrowserTitles()
-	sbList = AddListItem("New", sbList)
+	sbList = AddListItem(AB_NEW_SWEEPBROWSER, sbList)
 
 	return sbList
 End
@@ -4264,7 +4264,7 @@ Function AB_OnCloseSweepBrowserUpdatePopup(string closingSweepBrowser)
 		return NaN
 	endif
 	sbTitle = GetPopupMenuString(ANALYSIS_BROWSER_NAME, "popup_SweepBrowserSelect")
-	if(!CmpStr(sbTitle, "New"))
+	if(!CmpStr(sbTitle, AB_NEW_SWEEPBROWSER))
 		return NaN
 	endif
 
