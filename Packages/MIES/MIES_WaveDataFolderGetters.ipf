@@ -8644,6 +8644,8 @@ Function/WAVE GetTPSettingsLabnotebookKeyWave(string device)
 	wv[%Units][14]     = ""
 	wv[%Tolerance][14] = "1"
 
+	SetWaveVersion(wv, versionOfNewWave)
+
 	return wv
 End
 
