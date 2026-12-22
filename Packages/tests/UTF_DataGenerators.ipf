@@ -173,6 +173,16 @@ static Function/WAVE SpikeCountsStateValues()
 	return wv
 End
 
+static Function/WAVE PatchSeqAnalysisFunctionNames()
+
+	Make/FREE/T wv = {"PSQ_DAScale", "PSQ_SquarePulse", "PSQ_Rheobase", "PSQ_Ramp", "PSQ_Chirp", "PSQ_PipetteInBath", \
+	                  "PSQ_SealEvaluation", "PSQ_TrueRestingMembranePotential", "PSQ_AccessResistanceSmoke"}
+
+	SetDimensionLabels(wv, TextWaveToList(wv, ";"), ROWS)
+
+	return wv
+End
+
 static Function/WAVE ValidNumbersOfSpikes()
 
 	Make/FREE/D wv = {1, 3, Inf}
