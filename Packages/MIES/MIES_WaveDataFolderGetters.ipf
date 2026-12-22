@@ -3131,7 +3131,12 @@ Function/WAVE GetTPStorage(string device)
 	endif
 
 	if(WaveExists(wv))
-		Redimension/N=(-1, NUM_HEADSTAGES, numLayersV16)/D wv
+		// layer 4 is deleted on the upgrade to version 17
+		if(WaveVersionIsSmaller(wv, 17))
+			Redimension/N=(-1, NUM_HEADSTAGES, numLayersV16)/D wv
+		else
+			Redimension/N=(-1, NUM_HEADSTAGES, numLayers)/D wv
+		endif
 
 		if(WaveVersionIsSmaller(wv, 10))
 			wv[][][17]     = NaN
@@ -3151,7 +3156,7 @@ Function/WAVE GetTPStorage(string device)
 			wv[][][25, 30] = NaN
 		endif
 		if(WaveVersionIsSmaller(wv, 16))
-			wv[][][31, numLayers - 1] = NaN
+			wv[][][31, numLayersV16 - 1] = NaN
 		endif
 		if(WaveVersionIsSmaller(wv, 17))
 			// Delete the former layer for %TimeInSeconds that was layer 4
