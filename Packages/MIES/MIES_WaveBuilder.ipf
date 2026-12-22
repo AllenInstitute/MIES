@@ -720,7 +720,9 @@ static Function WB_CalculateParameterWithDelta(variable operation, variable &val
 			// only warn once
 			if(numDeltaEntries >= numSweeps && sweep == 0)
 				printf "WB_AddDelta: Stimset \"%s\" has too few sweeps for the explicit delta values list \"%s\" of \"%s\"\r", setName, list, paramName
-			elseif(sweep >= numDeltaEntries)
+			endif
+
+			if(sweep >= numDeltaEntries)
 				printf "WB_AddDelta: Stimset \"%s\" has too many sweeps for the explicit delta values list \"%s\" of \"%s\"\r", setName, list, paramName
 				listDelta = 0
 			else
