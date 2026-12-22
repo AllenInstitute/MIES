@@ -26,8 +26,42 @@
 /// - Enter an input and output folder for the conversion
 /// - Wait until it's done
 ///
+/// If you want to continue a previous run, execute `ContinuePreviousRun()`
+///
 /// In the output folder there will be a `conversion.json` file with results of
 /// the conversion process. Search for the `error` key for failed conversions.
+///
+/// File format of `conversion.json:
+///
+/// \rst
+/// .. code-block:: json
+///
+///    {
+///      "errors": 17,
+///      "index": 407,
+///      "inputFiles": [
+///        "fileA",
+///        "..."
+///      ],
+///      "inputFolder": "folderA",
+///      "log": [
+///        {
+///          "from": "fileA",
+///          "output": "...",
+///          "to": "basePathA"
+///        },
+///        {}
+///      ],
+///      "outputFolder": "folderB",
+///      "processed": 275,
+///      "skipped": 132,
+///      "total": 407,
+///      "startTime": "2026-10-31T16:38:08-07:00",
+///      "elapsedSec": 123123,
+///      "endTimeEst": "2026-10-31T16:38:08-07:00"
+///    }
+///
+/// \endrst
 
 // #define MEP_DEBUGGING
 
@@ -89,7 +123,7 @@ End
 static Function ProcessCurrentExperiment(STRUCT MultiExperimentProcessPrefs &prefs)
 
 	variable jsonID, index, ref, error
-	string outputFileTemplate, inputFile, outputFolder, history, path, message, file, regex
+	string outputFileTemplate, inputFile, outputFolder, history, path, message, file, regex, key
 
 	jsonID = GetJSON(prefs)
 
@@ -103,6 +137,16 @@ static Function ProcessCurrentExperiment(STRUCT MultiExperimentProcessPrefs &pre
 		outputFileTemplate = outputFolder + S_path + GetExperimentName()
 
 		path = "/log/" + num2str(JSON_GetVariable(jsonID, "/index"))
+
+		// delete the entries for the current index
+		// first, they might be present from earlier runs
+		WAVE/Z/T keys = JSON_GetKeys(jsonID, path, ignoreErr = 1)
+		if(WaveExists(keys))
+			for(key : keys)
+				JSON_Remove(jsonID, path + "/" + key)
+			endfor
+		endif
+
 		JSON_AddString(jsonID, path + "/from", inputFile)
 		JSON_AddString(jsonID, path + "/to", outputFileTemplate)
 
@@ -144,6 +188,8 @@ static Function ProcessCurrentExperiment(STRUCT MultiExperimentProcessPrefs &pre
 		JSON_SetVariable(jsonID, "/skipped", JSON_GetVariable(jsonID, "/skipped") + 1)
 	endif
 
+	UpdateFinishedTimeEstimate(jsonID)
+
 	JSON_SetVariable(jsonID, "/index", JSON_GetVariable(jsonID, "/index") + 1)
 
 	StoreJSON(prefs, jsonID)
@@ -153,15 +199,13 @@ static Function PerformMiesTasks(string outputFileTemplate)
 
 	string folder
 
-	printf "Free Memory: %g GB\r", GetFreeMemory()
-
 	folder = GetFolder(outputFileTemplate)
 
 	if(!FolderExists(folder))
 		CreateFolderOnDisk(folder)
 	endif
 
-	NWB_ExportAllData(NWB_VERSION_LATEST, overrideFileTemplate = outputFileTemplate)
+	NWB_ExportAllData(NWB_VERSION_LATEST, overrideFileTemplate = outputFileTemplate, verbose = 0)
 	HDF5CloseFile/A/Z 0
 End
 
@@ -190,6 +234,10 @@ End
 
 // Caller needs to release json
 static Function GetJSON(STRUCT MultiExperimentProcessPrefs &prefs)
+
+	string file = prefs.settingsFile
+
+	ASSERT(FileExists(file), "prefs.settingsFile must exist")
 
 	return JSON_Load(prefs.settingsFile)
 End
@@ -221,9 +269,14 @@ static Function PostLoadNextExperiment(string nextExperimentFullPath)
 	Execute/Q cmd
 End
 
+#ifdef MIES_PXP_NWB_CONVERSION_SKIP_SAVING
+
 // This is the hook function that Igor calls whenever a file is opened. We use it to
 // detect the opening of an experiment and to call our ProcessCurrentExperiment function.
 static Function AfterFileOpenHook(variable refNum, string file, string pathName, string type, string creator, variable kind)
+
+	string   message
+	variable error
 
 	STRUCT MultiExperimentProcessPrefs prefs
 
@@ -237,12 +290,30 @@ static Function AfterFileOpenHook(variable refNum, string file, string pathName,
 		return 0 // This is not a packed experiment file
 	endif
 
-	ProcessCurrentExperiment(prefs)
+	AssertOnAndClearRTError()
+	try
+		ProcessCurrentExperiment(prefs); AbortOnRTE
+	catch
+		message = GetRTErrMessage()
+		error   = ClearRTError()
+
+		if(error >= 0)
+			printf "Encountered lingering RTE of %d (message: %s) after executing ProcessCurrentExperiment(...).\r", error, message
+		else
+			printf "Encountered Abort with V_AbortCode: %d\r", V_AbortCode
+		endif
+
+		prefs.processRunning = 0
+		SavePackagePrefs(prefs)
+		return 0
+	endtry
 
 	NextFile(prefs)
 
 	return 0 // Tell Igor to handle file in default fashion.
 End
+
+#endif // MIES_PXP_NWB_CONVERSION_SKIP_SAVING
 
 Function CreateEmptyFiles()
 
@@ -277,7 +348,7 @@ End
 Function StartMultiExperimentProcessWrapper()
 
 	string message, settingsFile, inputFolder, outputFolder
-	variable jsonID
+	variable jsonID, numFiles
 
 	STRUCT MultiExperimentProcessPrefs prefs
 	LoadPackagePrefs(prefs)
@@ -301,12 +372,19 @@ Function StartMultiExperimentProcessWrapper()
 	if(!cmpstr(OUTPUT_FOLDER, ""))
 		NewPath/O/Q/M=message MultiExperimentOutputFolder
 	else
-		NewPath/O/Q/M=message MultiExperimentOutputFolder, OUTPUT_FOLDER
+
+#ifdef MEP_DEBUGGING
+		DeleteFolder/Z OUTPUT_FOLDER
+#endif // MEP_DEBUGGING
+
+		NewPath/O/Q/M=message/C MultiExperimentOutputFolder, OUTPUT_FOLDER
 	endif
 
 	if(V_flag != 0)
 		return -1 // User canceled from New Path dialog
 	endif
+
+	DisableDebugger()
 
 	PathInfo MultiExperimentOutputFolder
 	outputFolder = S_Path
@@ -320,6 +398,8 @@ Function StartMultiExperimentProcessWrapper()
 		Make/FREE/T/N=0 files
 	endif
 
+	numFiles = DimSize(files, ROWS)
+
 	jsonID = JSON_New()
 	JSON_AddWave(jsonID, "/inputFiles", files)
 	JSON_AddString(jsonID, "/inputFolder", inputFolder)
@@ -328,26 +408,61 @@ Function StartMultiExperimentProcessWrapper()
 	JSON_AddVariable(jsonID, "/processed", 0)
 	JSON_AddVariable(jsonID, "/errors", 0)
 	JSON_AddVariable(jsonID, "/skipped", 0)
-	JSON_AddVariable(jsonID, "/total", DimSize(files, ROWS))
+	JSON_AddVariable(jsonID, "/total", numFiles)
+
+	UpdateFinishedTimeEstimate(jsonID)
 
 	JSON_AddTreeArray(jsonID, "/log")
-	JSON_AddObjects(jsonID, "/log", objCount = DimSize(files, ROWS))
+	JSON_AddObjects(jsonID, "/log", objCount = numFiles)
 
 	prefs.settingsFile = outputFolder + "conversion.json"
 	StoreJSON(prefs, jsonID)
 
 	prefs.processRunning = 1 // Flag process is started.
 
-	// Start the process off by loading the first experiment.
-	string nextExperimentFullPath = FindNextExperiment(prefs)
-	PostLoadNextExperiment(nextExperimentFullPath) // Start the process off
-
-	SavePackagePrefs(prefs)
+	NextFile(prefs)
 
 	return 0
 End
 
-Function NextFile(STRUCT MultiExperimentProcessPrefs &prefs)
+static Function UpdateFinishedTimeEstimate(variable jsonID)
+
+	variable endTimeEst, startTime, numFiles, numProcessed
+	variable numSkipped, numLeft, numDone, elapsedSec, now
+	string timestamp
+
+	if(!JSON_Exists(jsonID, "/startTime"))
+		startTime = DateTimeHighPrec()
+		timestamp = GetISO8601TimeStamp(secondsSinceIgorEpoch = startTime, localTimeZone = 1)
+		JSON_AddString(jsonID, "/startTime", timestamp)
+	else
+		timestamp = JSON_GetString(jsonID, "/startTime")
+		startTime = UTCTimeToLocal(ParseISO8601TimeStamp(timestamp))
+	endif
+
+	numFiles     = JSON_GetVariable(jsonID, "/total")
+	numProcessed = JSON_GetVariable(jsonID, "/processed")
+	numSkipped   = JSON_GetVariable(jsonID, "/skipped")
+	numDone      = numProcessed + numSkipped
+	numLeft      = numFiles - numDone
+
+	if(numLeft == numFiles)
+		// initial estimate is 10s per file
+		elapsedSec = 0
+		endTimeEst = startTime + 10 * numFiles
+	else
+		now        = DateTimeHighPrec()
+		elapsedSec = trunc(now - startTime)
+		endTimeEst = now + (elapsedSec / numDone * numLeft)
+	endif
+
+	JSON_SetVariable(jsonID, "/elapsedSec", elapsedSec)
+
+	timestamp = GetISO8601TimeStamp(secondsSinceIgorEpoch = endTimeEst, localTimeZone = 1)
+	JSON_SetString(jsonID, "/endTimeEst", timestamp)
+End
+
+static Function NextFile(STRUCT MultiExperimentProcessPrefs &prefs)
 
 	// See if there are more experiments to process.
 	string nextExperimentFullPath = FindNextExperiment(prefs)
@@ -356,12 +471,35 @@ Function NextFile(STRUCT MultiExperimentProcessPrefs &prefs)
 		prefs.processRunning = 0 // Flag process is finished.
 		Execute/P "NEWEXPERIMENT " // Post command to close this experiment.
 		print "Multi-experiment process is finished."
+	elseif(!HasEnoughDiskspaceFree(GetFolder(prefs.settingsFile), MINIMUM_FREE_DISK_SPACE))
+		prefs.processRunning = 0
+		print "Not enough free diskspace, make more space and call ContinuePreviousRun() to start over again."
 	else
 		// Load the next experiment in the designated folder, if any.
 		PostLoadNextExperiment(nextExperimentFullPath) // Post operation queue commands to load next experiment
 	endif
 
 	SavePackagePrefs(prefs)
+End
+
+/// @brief Continue a previously stopped/aborted run
+Function ContinuePreviousRun()
+
+	Execute/P/Q "SetIgorOption poundDefine=MIES_PXP_NWB_CONVERSION_SKIP_SAVING"
+	Execute/P/Q "COMPILEPROCEDURES "
+	Execute/P/Q "ContinuePreviousRunImpl()"
+End
+
+Function ContinuePreviousRunImpl()
+
+	STRUCT MultiExperimentProcessPrefs prefs
+
+	LoadPackagePrefs(prefs)
+
+	prefs.processRunning = 1
+
+	DisableDebugger()
+	NextFile(prefs)
 End
 
 #ifdef MEP_DEBUGGING
