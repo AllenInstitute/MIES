@@ -60,6 +60,9 @@ For files used in automated testing, also include:
 - Global constants must be defined in MIES_Constants.ipf
 - Global structures must be defined in MIES_Structures.ipf
 - Functions that are called from the same procedure file only must be static.
+- Extend an existing utility function, with tests for the new behaviour, instead of adding a
+  module-local helper for the same task, e.g. the `regExp` option of `RemoveTextWaveEntry1D()`
+  instead of an own regular expression removal in the overlay sweeps code
 
 ### Structure Patterns
 
@@ -90,6 +93,9 @@ End
   code paths that unconditionally abort -- the dedicated name makes "this always aborts" explicit
   at the call site
 - Use `DEBUGPRINT()` for debug output (only active when `DEBUGGING_ENABLED` is defined)
+- Messages printed from code which runs repeatedly, e.g. on every sweep plot update, are only
+  printed once per session via `AlreadyCalledOnce()` with a `CO_*` constant from
+  `MIES_Constants.ipf`, so that they don't flood the history
 
 ### Return Values
 
@@ -101,6 +107,15 @@ End
 - If a function defines specific return values which callers evaluate, e.g. `0`/`1` for false/true or
   `0`/`NaN` for success/error, all return paths must return one of the defined values and the values
   are documented with `@returns`
+
+### Analysis Function Versions
+
+- Raise the version constant of an analysis function (e.g. `PSQ_DA_SCALE_VERSION` in
+  `MIES_Constants.ipf`) in the same PR when a change alters its behaviour or results, as the
+  version stored in the labnotebook tells which behaviour produced the data. Changes without effect
+  on the results, like documentation or refactorings, don't raise it
+- If another PR raised the same version in the meantime, raise it again when rebasing, as both
+  changes alter the behaviour
 
 ### Constants
 
@@ -188,6 +203,16 @@ something meaningless, on a different branch's code.
 - A duplicate function name across two independently-included copies of the same file is a real,
   specific compile error (`error: the name "X" already exists as a function`) -- relevant if a
   procedure file could ever be reachable both by direct load and via `#include` at the same time.
+- `tools/check-code.sh` searches with `git grep`, which skips untracked files. A new file then
+  passes the local run but fails the pre-push hook or CI; stage new files (`git add` or
+  `git add -N`) before running it.
+- `tools/check-code.sh` flags literal decimal multipliers like `* 100` or `/ 1000`, also in test
+  data. Use the `ONE_TO_*` constants of `MIES_ConversionConstants.ipf` for unit conversions, and
+  other factors like `50` for test data.
+- A running Igor Pro keeps the XOPs in `XOPs-64bit` locked. Switching to a branch with a different
+  XOP version then fails partially and leaves the old XOP in the working tree, and a following
+  rebase aborts after stashing the local changes. Close Igor Pro before switching between branches
+  with different XOPs.
 
 ## Build and Test
 
@@ -264,6 +289,19 @@ Test categories:
   production code
 - Any new utility function that is created for a generic task in either MIES_Utilities*.ipf or MIES_MiesUtilities*.ipf must have its own test cases
 - Test cases may call static MIES functions by prefixing the ModuleName defined in the MIES procedure files when AUTOMATED_TESTING is defined
+- Check for an empty string with `CHECK_EMPTY_STR(str)` instead of `CHECK_EQUAL_STR(str, "")`.
+  `CHECK_EMPTY_STR` takes the string by reference, so the result of a function call goes into a
+  local string variable first
+- Tests must only rely on documented behaviour of XOPs. E.g. detecting leaked JSON documents via
+  the IDs between two newly created documents assumes increasing, never reused IDs, which the JSON
+  XOP does not document and a future version could change. If a fix like a JSON leak can't be
+  tested with documented behaviour, test only its observable effect or add no test
+- Write the settings of `ACD_InitDAQSettingsFromString()` either as one string literal or with one
+  part per line and line continuation (`+ \`), not as several literals joined with ` + ` on a
+  single line
+- A new test procedure file must be included in the `UTF_*_Includes.ipf` of its test category and
+  added to the test suite list of its category in `GetDefaultTestSuitesForExperiment()`
+  (`Packages/tests/UTF_HelperFunctions.ipf`), otherwise CI doesn't run it
 - Run a single test case via `RunWithOpts(testcase="TestName", testsuite="UTF_SomeFile.ipf")`
   (MIES's own wrapper, in `Packages/tests/UTF_HelperFunctions.ipf`, around IgorTest's `RunTest`) --
   never call the (`static`, module-scoped) test function directly. A direct call bypasses the
@@ -293,6 +331,12 @@ tools/build-documentation.sh
 ```bash
 tools/create-installer.sh unelevated
 ```
+
+## Commits
+
+- Refactorings or additions which a fix or its test needs, e.g. a new optional parameter, go into
+  their own preceding commit with "No functional change." in the message, followed by the commit
+  with the fix
 
 ## CI/CD Workflows
 
