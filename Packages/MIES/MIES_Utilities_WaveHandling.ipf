@@ -352,7 +352,7 @@ threadsafe Function SetStringInWaveNote(WAVE wv, string key, string str, [variab
 		return NaN
 	endif
 
-	Make/FREE/N=(numEntries) junk = SetStringInWaveNote(WaveRef(wv, row = p), key, str, recursive = 1)
+	Make/FREE/N=(numEntries) junk = SetStringInWaveNote(WaveRef(wv, row = p), key, str, recursive = 1, keySep = keySep, listSep = listSep)
 End
 
 /// @brief Structured writing of numerical values with names into wave notes
