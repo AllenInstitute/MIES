@@ -794,7 +794,7 @@ Function/S HW_GetMainDeviceName(variable hardwareType, variable deviceID, [varia
 
 	if(IsEmpty(mainDevice))
 		if(!(flags & HARDWARE_PREVENT_ERROR_MESSAGE))
-			printf "The main device for hardwareType %s and deviceID %d is empty!\r", StringFromList(hardwareType, HARDWARE_DAC_TYPES)
+			printf "The main device for hardwareType %s and deviceID %d is empty!\r", StringFromList(hardwareType, HARDWARE_DAC_TYPES), deviceID
 			ControlWindowToFront()
 		endif
 
@@ -825,7 +825,7 @@ Function/S HW_GetDeviceName(variable hardwareType, variable deviceID, [variable 
 
 	if(IsEmpty(mainDevice))
 		if(!(flags & HARDWARE_PREVENT_ERROR_MESSAGE))
-			printf "The main device for hardwareType %s and deviceID %d is empty!\r", StringFromList(hardwareType, HARDWARE_DAC_TYPES)
+			printf "The main device for hardwareType %s and deviceID %d is empty!\r", StringFromList(hardwareType, HARDWARE_DAC_TYPES), deviceID
 			ControlWindowToFront()
 		endif
 
