@@ -371,7 +371,7 @@ Function IVS_GetSetQCForSweep(string device, variable sweepNo)
 	WaveStats/Q/M=1 headstages
 	ASSERT(V_sum == 1, "More than one headstage active")
 
-	headstage = headstages[V_minloc]
+	headstage = GetRowIndex(headstages, val = 1)
 
 	key = StringFromList(GENERIC_EVENT, EVENT_NAME_LIST_LBN)
 	WAVE/Z/T anaFuncs = GetLastSetting(textualValues, sweepNo, key, DATA_ACQUISITION_MODE)
