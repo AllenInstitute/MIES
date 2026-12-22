@@ -3014,6 +3014,31 @@ static Function TestSourceLocationTrackingPosition()
 	CHECK_EQUAL_VAR(charPosition, 12)
 End
 
+static Function TestSourceLocationWithSeveralFormulas()
+
+	variable paragraph, charPosition
+	string win, device
+
+	[win, device] = CreateEmptyUnlockedDataBrowserWindow()
+
+	win = CreateFakeSweepData(win, device, sweepNo = 0)
+	PGC_SetAndActivateControl(BSP_GetPanel(win), "check_BrowserSettings_SF", val = CHECKBOX_SELECTED)
+
+	// third formula of a graph
+	SF_SetFormula(win, "1\rwith\r1\rwith\rselchannels(AB)")
+	PGC_SetAndActivateControl(BSP_GetPanel(win), "button_sweepFormula_display")
+	[paragraph, charPosition] = MIES_SF#SF_CalculateErrorLocationInNotebook(win)
+	CHECK_EQUAL_VAR(paragraph, 4)
+	CHECK_EQUAL_VAR(charPosition, 12)
+
+	// first formula of a graph after a graph whose last formula has two lines
+	SF_SetFormula(win, "1\rwith\r1 +\r2\rand\rselchannels(AB)")
+	PGC_SetAndActivateControl(BSP_GetPanel(win), "button_sweepFormula_display")
+	[paragraph, charPosition] = MIES_SF#SF_CalculateErrorLocationInNotebook(win)
+	CHECK_EQUAL_VAR(paragraph, 5)
+	CHECK_EQUAL_VAR(charPosition, 12)
+End
+
 static Function TestSourceLocationUnknownVariable()
 
 	variable sweepNo, paragraph, charPosition
