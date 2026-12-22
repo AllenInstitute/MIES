@@ -1896,8 +1896,9 @@ threadsafe static Function NWB_GetTimeSeriesProperties(variable nwbVersion, WAVE
 		endif
 
 		if(nwbVersion == 1)
+			// present since 1a4b8e5932 (Changes to Tango Interact, 2014-09-03)
 			WAVE/Z values = GetLastSetting(numericalValues, p.sweep, STIMSET_SCALE_FACTOR_KEY, DATA_ACQUISITION_MODE)
-			if(WaveExists(values) || IsFinite(values[p.electrodeNumber]))
+			if(WaveExists(values) && IsFinite(values[p.electrodeNumber]))
 				AddCustomProperty(tsp, "scale", values[p.electrodeNumber])
 			endif
 		endif
