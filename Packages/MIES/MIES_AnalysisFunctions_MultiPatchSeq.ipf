@@ -1106,7 +1106,12 @@ Function MSQ_DAScale(string device, STRUCT AnalysisFunction_V3 &s)
 				if(TestOverrideActive())
 					headstagePassed = 1
 				else
-					headstagePassed = MSQ_GetLBNEntryForHSSCIBool(numericalValues, sweepNo, MSQ_DA_SCALE, MSQ_FMT_LBN_HEADSTAGE_PASS, i)
+					sweepNo = MSQ_GetLastPassingLongRHSweep(device, i)
+					if(IsValidSweepNumber(sweepNo))
+						headstagePassed = MSQ_GetLBNEntryForHSSCIBool(numericalValues, sweepNo, MSQ_FAST_RHEO_EST, MSQ_FMT_LBN_HEADSTAGE_PASS, i)
+					else
+						headstagePassed = 0
+					endif
 				endif
 
 				if(statusHS[i] && (!statusHSIC[i] || !headstagePassed)) // active non-IC headstage or not passing in FastRheoEstimate
