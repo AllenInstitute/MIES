@@ -285,6 +285,18 @@ Function CheckStimsetPopupMetadata([string str])
 End
 
 // UTF_TD_GENERATOR DataGenerators#DeviceNameGeneratorMD1
+static Function LockedIndexingEnablesIndexing([string str])
+
+	ACD_CreateLockedDAEphys(str)
+
+	PGC_SetAndActivateControl(str, "Check_DataAcq_Indexing", val = CHECKBOX_UNSELECTED)
+	PGC_SetAndActivateControl(str, "check_Settings_Option_3", val = CHECKBOX_SELECTED)
+
+	CHECK_EQUAL_VAR(DAG_GetNumericalValue(str, "Check_DataAcq_Indexing"), CHECKBOX_SELECTED)
+	CHECK_EQUAL_VAR(DAG_GetNumericalValue(str, "Check_DataAcq1_IndexingLocked"), CHECKBOX_SELECTED)
+End
+
+// UTF_TD_GENERATOR DataGenerators#DeviceNameGeneratorMD1
 Function AllChannelControlsWork([string str])
 
 	string   ctrl

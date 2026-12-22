@@ -4258,7 +4258,7 @@ Function DAP_CheckProc_LockedLogic(STRUCT WMCheckboxAction &cba) : CheckBoxContr
 			string checkBoxPartener = SelectString(cmpstr(cba.ctrlName, "check_Settings_Option_3"), "check_Settings_SetOption_5", "check_Settings_Option_3")
 			ToggleCheckBoxes(cba.win, cba.ctrlName, checkBoxPartener, cba.checked)
 			EqualizeCheckBoxes(cba.win, "check_Settings_Option_3", "Check_DataAcq1_IndexingLocked", DAG_GetNumericalValue(cba.win, "check_Settings_Option_3"))
-			if(cmpstr(cba.win, "check_Settings_Option_3") == 0 && cba.checked)
+			if(cmpstr(cba.ctrlName, "check_Settings_Option_3") == 0 && cba.checked)
 				PGC_SetAndActivateControl(cba.win, "Check_DataAcq_Indexing", val = 1)
 			endif
 			break
