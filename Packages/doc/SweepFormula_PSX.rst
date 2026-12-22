@@ -31,6 +31,8 @@ The algorithm for finding psc/psp events can be summarized as follows:
   the difference between the `Slew Rate` and filteered sweep data at `baseline_t`
 - Calculate `Rise Time` by finding the two level crossings, lower and upper thresholds from `psxRiseTime` in
   the range `Onset Time` to `peak_t` corrected by invertred kernel amplitude sign
+- `Rise` is the change of the filtered sweep data between these two level crossings, with the sign of the kernel
+  amplitude
 
 GUI
 ^^^
