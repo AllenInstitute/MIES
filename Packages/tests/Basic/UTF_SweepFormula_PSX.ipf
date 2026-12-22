@@ -3699,3 +3699,45 @@ static Function TestOperationFilters([STRUCT IUTF_mData &m])
 		CHECK_NO_RTE()
 	endtry
 End
+
+static Function StatsUsesRangePerSelection()
+
+	string browser, code, win, psxGraph, psxStatsGraph, comboKeyA, comboKeyB, trace, selectStr
+
+	// one range per selection, sweep 0 with [50, 150] and sweep 2 with [60, 160]
+	sprintf comboKeyA, "Range[50, 150], Sweep [0], Channel [AD6], Device [ITC16_Dev_0], Experiment [%s]", GetExperimentName()
+	sprintf comboKeyB, "Range[60, 160], Sweep [2], Channel [AD6], Device [ITC16_Dev_0], Experiment [%s]", GetExperimentName()
+	Make/FREE/T combos = {comboKeyA, comboKeyB}
+	WAVE overrideResults = MIES_PSX#PSX_CreateOverrideResults(10, combos)
+
+	overrideResults[][][%$"Fit Result"]      = 1
+	overrideResults[][][%$"KernelAmpSignQC"] = 1
+
+	browser = SetupDatabrowserWithSomeData()
+
+	selectStr = "select(selrange(dataset([50, 150], [60, 160])), selchannels(AD6), selsweeps([0, 2]), selvis(all))"
+	code      = "psx(myId, psxKernel(" + selectStr + "), 0.3, psxSweepBPFilter(100, 0))"
+	code     += "\r and \r"
+	code     += "psxStats(myId, " + selectStr + ", peaktime, all, nothing)"
+
+	win = ExecuteSweepFormulaCode(browser, code)
+
+	psxGraph      = MIES_PSX#PSX_GetPSXGraph(win)
+	psxStatsGraph = MIES_PSX#PSX_GetPSXStatsGraph(psxGraph)
+	REQUIRE(WindowExists(psxStatsGraph))
+
+	Make/FREE/T/N=0 allComboKeys
+	WAVE/T traces = ListToTextWave(TraceNameList(psxStatsGraph, ";", 1), ";")
+	for(trace : traces)
+		WAVE     yWave     = TraceNameToWaveRef(psxStatsGraph, trace)
+		WAVE/Z/T comboKeys = JWN_GetTextWaveFromWaveNote(yWave, SF_META_USER_GROUP + PSX_JWN_COMBO_KEYS_NAME)
+		if(WaveExists(comboKeys))
+			Concatenate/NP=(ROWS)/FREE/T {comboKeys}, allComboKeys
+		endif
+	endfor
+
+	// the events of both sweeps with their own range are in the stats
+	WAVE/T uniqueComboKeys = GetUniqueEntries(allComboKeys)
+	Sort uniqueComboKeys, uniqueComboKeys
+	CHECK_EQUAL_TEXTWAVES(uniqueComboKeys, {comboKeyA, comboKeyB})
+End
