@@ -1380,7 +1380,6 @@ static Function CONF_RestoreControl(string wName, variable restoreMask, variable
 						udataBase64[base64Entries] = base64Key
 						base64Entries             += 1
 						DeletePoints i, 1, udataKeys
-						i -= 1
 					endif
 				endfor
 				Redimension/N=(base64Entries) udataBase64

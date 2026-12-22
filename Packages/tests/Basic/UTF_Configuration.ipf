@@ -240,6 +240,28 @@ static Function TCONF_AllStates()
 	TCONF_CompareTextFiles(REF_TMP2_CONFIG_FILE, REF_TMP1_CONFIG_FILE)
 End
 
+static Function TCONF_RestoresAllBase64UserData()
+
+	string   wName
+	variable jsonID
+
+	wName = GetMainWindow(GetCurrentWindow())
+	ModifyControl valdisp, win=$wName, userdata(a)="\u0000a", userdata(b)="\u0000b"
+	jsonID = CONF_AllWindowsToJSON(wName, EXPCONFIG_SAVE_USERDATA)
+
+	ModifyControl valdisp, win=$wName, userdata(a)="", userdata(b)=""
+	CONF_JSONToWindow(wName, EXPCONFIG_SAVE_USERDATA, jsonID)
+	JSON_Release(jsonID)
+
+	CHECK_EQUAL_STR(Base64Encode(GetUserData(wName, "valdisp", "a")), Base64Encode("\u0000a"))
+	CHECK_EQUAL_STR(Base64Encode(GetUserData(wName, "valdisp", "b")), Base64Encode("\u0000b"))
+
+	ControlInfo/W=$wName valdisp
+	WAVE/T keys = GetUserDataKeys(S_recreation)
+	CHECK_EQUAL_VAR(IsNaN(GetRowIndex(keys, str = "Base64 a")), 1)
+	CHECK_EQUAL_VAR(IsNaN(GetRowIndex(keys, str = "Base64 b")), 1)
+End
+
 /// @brief RoundTrip with Save Only Relevant, compared to initial template file
 static Function TCONF_RelevantValues()
 
