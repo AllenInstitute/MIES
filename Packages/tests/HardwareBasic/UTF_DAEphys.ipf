@@ -302,6 +302,24 @@ Function AllChannelControlsWork([string str])
 End
 
 // UTF_TD_GENERATOR DataGenerators#DeviceNameGeneratorMD1
+static Function FFIPressureSetpointUsesRequestedHeadstage([string str])
+
+	string   source
+	variable pressure
+
+	ACD_CreateLockedDAEphys(str)
+	PGC_SetAndActivateControl(str, "slider_DataAcq_ActiveHeadstage", val = 0)
+
+	WAVE PD = P_GetPressureDataWaveRef(str)
+	PD[][%ManSSPressure] = 0
+
+	[source, pressure] = FFI_GetWithOptionToSetPressure(str, 2, "", 3)
+
+	CHECK_EQUAL_VAR(PD[2][%ManSSPressure], 3)
+	CHECK_EQUAL_VAR(PD[0][%ManSSPressure], 0)
+End
+
+// UTF_TD_GENERATOR DataGenerators#DeviceNameGeneratorMD1
 Function CheckIfConfigurationRestoresMCCFilterGain([string str])
 
 	string rewrittenConfig, fName

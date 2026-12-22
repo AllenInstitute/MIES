@@ -393,6 +393,11 @@ Function [string source, variable regulatorPressure] FFI_GetWithOptionToSetPress
 	// If a pressure pulse is still running, wait it out. Max pressure pulse time is 300 ms.
 	FFI_WaitForIdle(device, headstage)
 
+	// the pressure controls apply to the selected headstage
+	if(DAG_GetNumericalValue(device, "slider_DataAcq_ActiveHeadstage") != headstage)
+		PGC_SetAndActivateControl(device, "slider_DataAcq_ActiveHeadstage", val = headstage)
+	endif
+
 	// ---- Apply according to contract ----
 	// strswitch is case-insensitive in Igor
 	strswitch(src)
