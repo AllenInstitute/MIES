@@ -262,6 +262,16 @@ static Function Test_WaveRefNumeric()
 	endtry
 End
 
+static Function Test_WaveRefEmptyArray()
+
+	Make/FREE wv
+	Make/FREE/WAVE/N=0 wvRef
+	JWN_SetWaveInWaveNote(wv, "refWave", wvRef)
+
+	WAVE/Z container = JWN_GetWaveRefNumericFromWaveNote(wv, "refWave")
+	CHECK_WAVE(container, NULL_WAVE)
+End
+
 static Function Test_WaveRefText()
 
 	Make/FREE wv
