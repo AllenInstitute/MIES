@@ -484,6 +484,15 @@ Function RemoveAllEmpty_Works4()
 	CHECK_EQUAL_VAR(CountObjectsDFR(dfr, COUNTOBJECTS_DATAFOLDER), 3)
 End
 
+static Function RemoveAllEmpty_RemovesLiberalNames()
+
+	NewDataFolder ttest
+	NewDataFolder :ttest:$"my folder"
+	string folder = GetDataFolder(1) + "ttest"
+	RemoveAllEmptyDataFolders($folder)
+	CHECK_EQUAL_VAR(DataFolderExists(folder), 0)
+End
+
 /// @}
 
 // RenameDataFolderToUniqueName

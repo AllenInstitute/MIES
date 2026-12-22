@@ -207,8 +207,9 @@ Function RemoveAllEmptyDataFolders(DFREF sourceDFR)
 	numFolder = CountObjectsDFR(sourceDFR, COUNTOBJECTS_DATAFOLDER)
 
 	for(i = numFolder - 1; i >= 0; i -= 1)
-		folder = GetDataFolder(1, sourceDFR) + GetIndexedObjNameDFR(sourceDFR, COUNTOBJECTS_DATAFOLDER, i)
-		RemoveAllEmptyDataFolders($folder)
+		folder = GetIndexedObjNameDFR(sourceDFR, COUNTOBJECTS_DATAFOLDER, i)
+		DFREF subDFR = sourceDFR:$folder
+		RemoveAllEmptyDataFolders(subDFR)
 	endfor
 
 	RemoveEmptyDataFolder(sourceDFR)
