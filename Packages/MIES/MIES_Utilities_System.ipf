@@ -272,7 +272,7 @@ Function SleepHighPrecision(variable var)
 
 	variable refTime = RelativeNowHighPrec() + var
 	for(;;)
-		if(abs(RelativeNowHighPrec() - refTime) < 100e-6)
+		if(RelativeNowHighPrec() >= refTime)
 			break
 		endif
 	endfor

@@ -18,7 +18,6 @@
 // GetSystemUserName
 // ControlWindowToFront
 // ExecuteListOfFunctions
-// SleepHighPrecision
 // CreateHistoryNotebook
 // GetHistoryNotebookText
 // GetASLREnabledState
@@ -68,6 +67,19 @@ Function EPS_WorksWithFloat()
 
 	val = ref[0] + eps / 2.0
 	CHECK_EQUAL_VAR(ref[0], val[0])
+End
+
+/// @}
+
+/// SleepHighPrecision
+/// @{
+
+static Function SleepHighPrecisionSleepsAtLeastTheDuration()
+
+	variable refTime = RelativeNowHighPrec()
+
+	SleepHighPrecision(0.05)
+	CHECK_GE_VAR(RelativeNowHighPrec() - refTime, 0.05)
 End
 
 /// @}
