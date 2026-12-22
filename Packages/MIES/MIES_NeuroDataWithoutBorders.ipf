@@ -1599,9 +1599,9 @@ static Function NWB_LoadStimset(variable locationID, string stimset, variable ov
 
 	if(H5_DatasetExists(locationID, stimset))
 		WAVE/Z wv = H5_LoadDataset(locationID, stimset)
-		if(!WaveExists(wv))
-			DFREF setDFR = GetSetParamFolder(stimsetType)
-			MoveWave wv, setDFR
+		if(WaveExists(wv))
+			DFREF setDFR = GetSetFolder(stimsetType)
+			MoveWave wv, setDFR:$stimset
 			return 0
 		endif
 	endif

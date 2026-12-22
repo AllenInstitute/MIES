@@ -146,6 +146,34 @@ static Function RoundTripDepStimsets([string str])
 	CHECK_EQUAL_VAR(V_min, 2)
 End
 
+static Function RoundTripThirdPartyStimset()
+
+	string fName
+	string stimset = "thirdParty_DA_0"
+
+	DFREF dfr = GetWaveBuilderPath()
+	KillDataFolder dfr
+
+	DFREF setDFR = GetSetFolder(CHANNEL_TYPE_DAC)
+	Make/D/N=100 setDFR:$stimset/WAVE=wv = p
+	CHECK_EQUAL_VAR(WB_StimsetIsFromThirdParty(stimset), 1)
+	Duplicate/FREE wv, ref
+
+	PathInfo home
+	fName = S_path + "RoundTripThirdPartyStimset.nwb"
+	MIES_NWB#NWB_ExportAllStimsets(GetNWBVersion(), fName)
+
+	DFREF dfr = GetWaveBuilderPath()
+	KillDataFolder dfr
+
+	CHECK_EQUAL_VAR(NWB_LoadAllStimsets(fileName = fName), 0)
+
+	DFREF              setDFR = GetSetFolder(CHANNEL_TYPE_DAC)
+	WAVE/Z/SDFR=setDFR loaded = $stimset
+	CHECK_EQUAL_WAVES(loaded, ref, mode = WAVE_DATA)
+	CHECK_EQUAL_VAR(WB_StimsetIsFromThirdParty(stimset), 1)
+End
+
 // UTF_TD_GENERATOR DataGenerators#RoundTripStimsetFileType
 static Function RoundTripCustStimsets([string str])
 
