@@ -99,6 +99,7 @@ static Function BWO_CheckGlobalSettings(string device)
 		return 0
 	endif
 
+	connected = AMPLIFIER_CONNECTION_MCC_FAILED
 	for(i = 0; i < NUM_HEADSTAGES; i += 1)
 		connected = min(connected, AI_SelectMultiClamp(device, i))
 	endfor
