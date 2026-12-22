@@ -1571,12 +1571,13 @@ static Function P_CheckAll(string device, variable pressureMode, variable SavedP
 	else
 		if(DAG_GetNumericalValue(device, StringFromList(pressureMode, PRESSURE_CONTROL_CHECKBOX_LIST)))
 			for(headStage = 0; headStage < NUM_HEADSTAGES; headStage += 1)
-				if(P_ValidatePressureSetHeadstage(device, headStage))
-					if(pressureMode && P_PressureMethodPossible(device, headStage))
-						PressureDataWv[headStage][%Approach_Seal_BrkIn_Clear] = pressureMode
-					else
-						PressureDataWv[headStage][%Approach_Seal_BrkIn_Clear] = pressureMode // pressure mode = 0
-					endif
+				if(!P_ValidatePressureSetHeadstage(device, headStage))
+					continue
+				endif
+
+				// same as P_UpdatePressureMode for a single headstage
+				if(pressureMode == PRESSURE_METHOD_APPROACH || pressureMode == PRESSURE_METHOD_MANUAL || P_PressureMethodPossible(device, headStage))
+					PressureDataWv[headStage][%Approach_Seal_BrkIn_Clear] = pressureMode
 				endif
 			endfor
 		endif
